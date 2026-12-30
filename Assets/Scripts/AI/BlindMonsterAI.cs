@@ -54,6 +54,7 @@ namespace EchoOfFloor
         [SerializeField] private PlayerController player;
         [SerializeField] private Animator animator;
         [SerializeField] private HorrorAudioBank audioBank;
+        [SerializeField] private StalkerEffectsController effects;
 
         public MonsterState CurrentState { get; private set; } = MonsterState.Patrol;
         public float Suspicion01 => Mathf.Clamp01(_suspicion / 100f);
@@ -77,6 +78,7 @@ namespace EchoOfFloor
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsChasingHash = Animator.StringToHash("IsChasing");
         private static readonly int IsInvestigatingHash = Animator.StringToHash("IsInvestigating");
+        private static readonly int IsSearchingHash = Animator.StringToHash("IsSearching");
         private static readonly int ListenHash = Animator.StringToHash("Listen");
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int ScreamHash = Animator.StringToHash("Scream");
@@ -86,6 +88,8 @@ namespace EchoOfFloor
             _agent = GetComponent<NavMeshAgent>();
             if (animator == null)
                 animator = GetComponentInChildren<Animator>();
+            if (effects == null)
+                effects = GetComponent<StalkerEffectsController>();
 
             _acousticObstacleLayer = LayerMask.NameToLayer("AcousticObstacle");
             CacheAnimatorParameters();
@@ -349,6 +353,9 @@ namespace EchoOfFloor
                     break;
                 case MonsterState.Listen:
                     _stateTimer = listenDuration;
+                    if (audioBank != null && audioBank.monsterEcholocateClick != null)
+                        HorrorAudioBank.Play3D(audioBank.monsterEcholocateClick, transform.position + Vector3.up * 1.9f, 0.78f, 0.08f, 22f);
+                    SoundManager.Emit(transform.position + Vector3.up * 1.9f, 11f, 0.55f, SoundSourceType.MonsterScreech, gameObject);
                     break;
                 case MonsterState.Chase:
                     SetDestinationSafe(_targetSoundPos);
@@ -357,10 +364,14 @@ namespace EchoOfFloor
                         _lastScreamTime = Time.time;
                         TriggerAnim(ScreamHash);
                         EmitScreech();
+                        if (effects != null)
+                            effects.TriggerScreamBurst();
                     }
                     break;
                 case MonsterState.Search:
                     _stateTimer = searchDuration;
+                    if (audioBank != null && audioBank.monsterClawScrape != null)
+                        HorrorAudioBank.Play3D(audioBank.monsterClawScrape, transform.position + Vector3.up * 0.6f, 0.72f, 0.1f, 20f);
                     break;
             }
         }
@@ -388,6 +399,10 @@ namespace EchoOfFloor
 
             TriggerAnim(AttackHash);
             EmitScreech();
+            if (audioBank != null && audioBank.monsterAttackSlash != null)
+                HorrorAudioBank.Play3D(audioBank.monsterAttackSlash, transform.position + Vector3.up * 1.4f, 1.0f, 0.04f, 24f);
+            if (effects != null)
+                effects.TriggerAttackBurst();
 
             if (GameManager.Instance != null)
                 GameManager.Instance.TriggerPlayerCaught();
@@ -459,7 +474,9 @@ namespace EchoOfFloor
             if (_animParams.Contains(IsChasingHash))
                 animator.SetBool(IsChasingHash, CurrentState == MonsterState.Chase);
             if (_animParams.Contains(IsInvestigatingHash))
-                animator.SetBool(IsInvestigatingHash, CurrentState == MonsterState.Investigate || CurrentState == MonsterState.Search);
+                animator.SetBool(IsInvestigatingHash, CurrentState == MonsterState.Investigate);
+            if (_animParams.Contains(IsSearchingHash))
+                animator.SetBool(IsSearchingHash, CurrentState == MonsterState.Search);
             if (_animParams.Contains(ListenHash))
                 animator.SetBool(ListenHash, CurrentState == MonsterState.Listen);
         }
@@ -494,7 +511,14 @@ namespace EchoOfFloor
             player = pc;
             animator = anim;
             audioBank = bank;
+            if (effects == null)
+                effects = GetComponent<StalkerEffectsController>();
             CacheAnimatorParameters();
+        }
+
+        public void SetEffects(StalkerEffectsController fx)
+        {
+            effects = fx;
         }
     }
 }

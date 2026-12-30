@@ -274,6 +274,65 @@ def synth_ambient_drone():
     return result
 
 
+def synth_monster_breath_loop():
+    # 4.8s seamless wet raspy guttural breathing + unsettling throat rattle loop
+    dur = 4.8
+    t = t_vec(dur)
+    cyc = 2.0 * np.pi * (2.0 / dur) * t  # 2 breaths per loop
+    inhale = np.clip(np.sin(cyc), 0.0, 1.0) ** 1.4
+    exhale = np.clip(-np.sin(cyc), 0.0, 1.0) ** 1.15
+    noise_in = bandpass(RNG.normal(0, 1, len(t)), 280, 1650) * inhale * 0.55
+    noise_out = bandpass(RNG.normal(0, 1, len(t)), 140, 1100) * exhale * 0.72
+    rattle_mod = 0.5 + 0.5 * np.sin(2.0 * np.pi * 24.0 * t + 1.5 * np.sin(2.0 * np.pi * 5.0 * t))
+    rattle = simple_lowpass(np.sin(2.0 * np.pi * 64.0 * t) * rattle_mod, 240.0) * (inhale * 0.38 + exhale * 0.55)
+    raw = soft_clip(noise_in + noise_out + rattle, 1.65)
+    fade_len = int(SR * 0.35)
+    head = raw[:fade_len]
+    tail = raw[-fade_len:]
+    alpha = np.linspace(0.0, 1.0, fade_len)
+    out = raw[:-fade_len].copy()
+    out[:fade_len] = tail * (1.0 - alpha) + head * alpha
+    return out
+
+
+def synth_monster_echolocate_click():
+    # Rapid eerie organic bone-clicking echolocation burst
+    t = t_vec(1.15)
+    out = np.zeros_like(t)
+    onsets = [0.02, 0.085, 0.145, 0.22, 0.31, 0.38, 0.44, 0.56, 0.65, 0.78]
+    for idx, onset in enumerate(onsets):
+        dt = np.maximum(0.0, t - onset)
+        mask = t >= onset
+        f = 1850.0 + (idx % 3) * 520.0
+        click = np.sin(2.0 * np.pi * f * dt) * np.exp(-dt * 190.0) * 0.85
+        snap = bandpass(RNG.normal(0, 1, len(t)), 1200, 6800) * np.exp(-dt * 260.0) * 0.65
+        amp = 0.95 - idx * 0.055
+        out += np.where(mask, (click + snap) * amp, 0.0)
+    return cavern_reverb(soft_clip(out, 1.8), wet=0.45, decay=0.52)
+
+
+def synth_monster_claw_scrape():
+    # Harsh chitinous claw scraping slowly across wet concrete & steel
+    t = t_vec(1.25)
+    f1 = 1480.0 + 420.0 * np.sin(2.0 * np.pi * 2.1 * t) + 180.0 * np.sin(2.0 * np.pi * 19.0 * t)
+    f2 = 2290.0 - 310.0 * t + 140.0 * np.sin(2.0 * np.pi * 13.0 * t)
+    tone = (np.sin(2.0 * np.pi * np.cumsum(f1) / SR) * 0.4 + np.sin(2.0 * np.pi * np.cumsum(f2) / SR) * 0.35)
+    grit = bandpass(RNG.normal(0, 1, len(t)), 1600, 7400) * 0.78
+    env = np.sin(np.pi * np.clip(t / 1.15, 0.0, 1.0)) ** 0.65
+    return cavern_reverb(soft_clip((tone + grit) * env, 2.2), wet=0.38, decay=0.48)
+
+
+def synth_monster_attack_slash():
+    # Explosive double-claw swipe + wet tear crunch + sub-bass impact
+    t = t_vec(0.88)
+    whoosh1 = bandpass(RNG.normal(0, 1, len(t)), 420, 4800) * np.exp(-((t - 0.07) ** 2) / 0.0022) * 1.1
+    whoosh2 = bandpass(RNG.normal(0, 1, len(t)), 680, 5600) * np.exp(-((t - 0.21) ** 2) / 0.0028) * 0.95
+    sub1 = np.sin(2.0 * np.pi * (120.0 * np.exp(-t * 14.0) + 34.0) * t) * np.exp(-t * 11.0) * 1.3
+    d2 = np.maximum(0.0, t - 0.19)
+    crunch = np.where(t >= 0.19, bandpass(RNG.normal(0, 1, len(t)), 850, 5200) * np.exp(-d2 * 28.0) * 0.95, 0.0)
+    return cavern_reverb(soft_clip(whoosh1 + whoosh2 + sub1 + crunch, 2.4), wet=0.34, decay=0.46)
+
+
 SYNTHS = [
     ("sonar_ping.wav", synth_sonar_ping),
     ("footstep_concrete.wav", synth_footstep_concrete),
@@ -287,6 +346,10 @@ SYNTHS = [
     ("elevator_doors.wav", synth_elevator_doors),
     ("monster_stomp.wav", synth_monster_stomp),
     ("monster_screech.wav", synth_monster_screech),
+    ("monster_breath_loop.wav", synth_monster_breath_loop),
+    ("monster_echolocate_click.wav", synth_monster_echolocate_click),
+    ("monster_claw_scrape.wav", synth_monster_claw_scrape),
+    ("monster_attack_slash.wav", synth_monster_attack_slash),
     ("ambient_drone.wav", synth_ambient_drone),
 ]
 

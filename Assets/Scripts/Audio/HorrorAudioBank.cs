@@ -26,6 +26,10 @@ namespace EchoOfFloor
         [Header("Monster & Ambience")]
         public AudioClip monsterStomp;
         public AudioClip monsterScreech;
+        public AudioClip monsterBreathLoop;
+        public AudioClip monsterEcholocateClick;
+        public AudioClip monsterClawScrape;
+        public AudioClip monsterAttackSlash;
         public AudioClip ambientDrone;
 
         private const int Pool3DSize = 16;

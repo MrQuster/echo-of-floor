@@ -60,7 +60,7 @@ namespace EchoOfFloor.Editor
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
             settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
 
-            if (path.EndsWith("SFX/ambient_drone.wav"))
+            if (path.EndsWith("SFX/ambient_drone.wav") || path.EndsWith("SFX/monster_breath_loop.wav"))
             {
                 importer.forceToMono = true;
                 importer.loadInBackground = true;

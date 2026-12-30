@@ -417,6 +417,10 @@ namespace EchoOfFloor.Editor
             bank.elevatorDoors = LoadSfx("elevator_doors.wav");
             bank.monsterStomp = LoadSfx("monster_stomp.wav");
             bank.monsterScreech = LoadSfx("monster_screech.wav");
+            bank.monsterBreathLoop = LoadSfx("monster_breath_loop.wav");
+            bank.monsterEcholocateClick = LoadSfx("monster_echolocate_click.wav");
+            bank.monsterClawScrape = LoadSfx("monster_claw_scrape.wav");
+            bank.monsterAttackSlash = LoadSfx("monster_attack_slash.wav");
             bank.ambientDrone = LoadSfx("ambient_drone.wav");
 
             EditorUtility.SetDirty(bank);
@@ -761,6 +765,7 @@ namespace EchoOfFloor.Editor
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("IsChasing", AnimatorControllerParameterType.Bool);
             controller.AddParameter("IsInvestigating", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("IsSearching", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Listen", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Scream", AnimatorControllerParameterType.Trigger);
@@ -783,6 +788,7 @@ namespace EchoOfFloor.Editor
             AnimatorState sWalk = AddAnimState(sm, "Walk_Stalk", FindClip(clips, "Walk_Stalk"), new Vector3(520, 40));
             AnimatorState sRun = AddAnimState(sm, "Run_Chase", FindClip(clips, "Run_Chase"), new Vector3(520, 180));
             AnimatorState sInvestigate = AddAnimState(sm, "Investigate_Sniff", FindClip(clips, "Investigate_Sniff"), new Vector3(260, -20));
+            AnimatorState sSearch = AddAnimState(sm, "Search_Sweep", FindClip(clips, "Search_Sweep"), new Vector3(260, -140));
             AnimatorState sScream = AddAnimState(sm, "Scream_Alert", FindClip(clips, "Scream_Alert"), new Vector3(520, -100));
             AnimatorState sAttack = AddAnimState(sm, "Attack_Lunge", FindClip(clips, "Attack_Lunge"), new Vector3(260, 260));
             sm.defaultState = sIdle;
@@ -795,6 +801,11 @@ namespace EchoOfFloor.Editor
             AddBoolTransition(sWalk, sInvestigate, "IsInvestigating", true);
             AddBoolTransition(sInvestigate, sIdle, "IsInvestigating", false);
             AddBoolTransition(sInvestigate, sIdle, "Listen", true);
+
+            AddBoolTransition(sIdle, sSearch, "IsSearching", true);
+            AddBoolTransition(sWalk, sSearch, "IsSearching", true);
+            AddBoolTransition(sSearch, sIdle, "IsSearching", false);
+            AddBoolTransition(sSearch, sRun, "IsChasing", true);
 
             AddBoolTransition(sIdle, sRun, "IsChasing", true);
             AddBoolTransition(sWalk, sRun, "IsChasing", true);
@@ -897,7 +908,76 @@ namespace EchoOfFloor.Editor
 
             BlindMonsterAI ai = monster.AddComponent<BlindMonsterAI>();
             ai.SetReferences(waypoints, player, anim, audioBank);
+
+            // Attach StalkerEffectsController: head crimson glow, 3D wet breathing, spores & scream/attack burst particles
+            Transform headBone = FindChildContains(monster.transform, "Head") ?? monster.transform;
+            GameObject headFx = new GameObject("StalkerHeadFX");
+            headFx.transform.SetParent(headBone, false);
+            headFx.transform.localPosition = headBone == monster.transform ? new Vector3(0f, 2.0f, 0.25f) : new Vector3(0f, 0.12f, 0.08f);
+
+            Light crimsonLight = headFx.AddComponent<Light>();
+            crimsonLight.type = LightType.Point;
+            crimsonLight.color = new Color(1.0f, 0.09f, 0.14f);
+            crimsonLight.intensity = 0.85f;
+            crimsonLight.range = 6.5f;
+            crimsonLight.shadows = LightShadows.None;
+
+            AudioSource breathSrc = headFx.AddComponent<AudioSource>();
+            breathSrc.playOnAwake = false;
+            breathSrc.loop = true;
+            breathSrc.spatialBlend = 1f;
+            breathSrc.rolloffMode = AudioRolloffMode.Logarithmic;
+            breathSrc.minDistance = 1.4f;
+            breathSrc.maxDistance = 16f;
+            if (audioBank != null && audioBank.monsterBreathLoop != null)
+                breathSrc.clip = audioBank.monsterBreathLoop;
+
+            ParticleSystem spores = CreateStalkerParticleSystem("StalkerSpores", monster.transform, new Vector3(0f, 1.35f, 0f),
+                new Color(0.28f, 0.08f, 0.11f, 0.55f), 0.07f, 1.8f, 10f, true);
+            ParticleSystem burst = CreateStalkerParticleSystem("StalkerAcousticBurst", headFx.transform, Vector3.zero,
+                new Color(1.0f, 0.14f, 0.20f, 0.85f), 0.11f, 0.75f, 0f, false);
+
+            StalkerEffectsController fx = monster.AddComponent<StalkerEffectsController>();
+            fx.Setup(headBone, crimsonLight, breathSrc, spores, burst, player, audioBank);
+            ai.SetEffects(fx);
             return ai;
+        }
+
+        private static ParticleSystem CreateStalkerParticleSystem(string name, Transform parent, Vector3 localPos,
+            Color color, float startSize, float lifetime, float rateOverTime, bool loop)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+
+            var main = ps.main;
+            main.loop = loop;
+            main.playOnAwake = loop;
+            main.startLifetime = lifetime;
+            main.startSize = startSize;
+            main.startSpeed = loop ? 0.35f : 4.2f;
+            main.startColor = color;
+            main.maxParticles = loop ? 40 : 60;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = ps.emission;
+            emission.rateOverTime = rateOverTime;
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = loop ? 0.65f : 0.22f;
+
+            var colOverLife = ps.colorOverLifetime;
+            colOverLife.enabled = true;
+            Gradient grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(color, 0f), new GradientColorKey(color, 1f) },
+                new[] { new GradientAlphaKey(color.a, 0f), new GradientAlphaKey(0f, 1f) });
+            colOverLife.color = grad;
+
+            return ps;
         }
 
         private static void BuildBreaker(string anchorName, Transform anchor, Transform parent, Material matWorld, Material matRed, HorrorAudioBank bank)

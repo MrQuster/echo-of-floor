@@ -139,6 +139,18 @@ def build_bone_defs():
             (f"{pfx}_Toe",        f"{pfx}_Foot",       toe_mid, toe_tip, 0.0),
         ])
 
+    # Horror anatomy secondary bones (8): flexing scapulae, bristling dorsal crest spikes, stretching jaw tendons, vestigial tail
+    defs.extend([
+        ("L_ShoulderBlade",   "Spine3_Chest",  Vector(( 0.08,  0.04, 1.84)), Vector(( 0.25,  0.22, 1.98)), 0.0),
+        ("R_ShoulderBlade",   "Spine3_Chest",  Vector((-0.08,  0.04, 1.84)), Vector((-0.25,  0.22, 1.98)), 0.0),
+        ("Spine_Spike_Mid",   "Spine2",        Vector(( 0.00,  0.09, 1.66)), Vector(( 0.00,  0.31, 1.76)), 0.0),
+        ("Spine_Spike_Upper", "Spine3_Chest",  Vector(( 0.00,  0.00, 1.92)), Vector(( 0.00,  0.22, 2.11)), 0.0),
+        ("L_JawTendon",       "Head",          Vector(( 0.085, -0.35, 2.10)), Vector(( 0.092, -0.50, 1.97)), 0.0),
+        ("R_JawTendon",       "Head",          Vector((-0.085, -0.35, 2.10)), Vector((-0.092, -0.50, 1.97)), 0.0),
+        ("Tail_Vestige_1",    "Pelvis",        Vector(( 0.00,  0.17, 1.21)), Vector(( 0.00,  0.36, 1.07)), 0.0),
+        ("Tail_Vestige_2",    "Tail_Vestige_1", Vector((0.00,  0.36, 1.07)), Vector(( 0.00,  0.53, 0.90)), 0.0),
+    ])
+
     return defs
 
 
@@ -361,6 +373,7 @@ class CreatureBuilder:
             "TORSO", "PELVIS", "SPINE1", "SPINE2", "SPINE3",
             "NECK", "HEAD", "JAW",
             "L_EAR", "R_EAR",
+            "L_SCAP", "R_SCAP", "SPK_MID", "SPK_UP", "L_JAWT", "R_JAWT", "TAIL1", "TAIL2",
             "L_RIB", "R_RIB",
             "L_CLAV", "R_CLAV",
             "L_ARM", "L_HAND",
@@ -999,6 +1012,76 @@ class CreatureBuilder:
         self.add_claw(dew1, Vector((0, 1, -0.35)), Vector((0, -0.1, -0.5)),
                       length=0.055, r_base=0.009, mat_name=MAT_TENDON, region=foot_reg)
 
+    def build_horror_details(self):
+        """Adds high-detail horror anatomy bound to the 8 extra secondary bones + joint bone spurs."""
+        # 1. Winged protruding scapulae (shoulder blades)
+        for sx, reg in ((1.0, "L_SCAP"), (-1.0, "R_SCAP")):
+            pts = [
+                Vector((sx * 0.08, 0.05, 1.82)),
+                Vector((sx * 0.17, 0.15, 1.89)),
+                Vector((sx * 0.25, 0.23, 1.98)),
+                Vector((sx * 0.29, 0.29, 2.05)),
+            ]
+            self.add_smooth_tube(pts, [0.048, 0.036, 0.022, 0.005], segs=4, sides=10, mat_name=MAT_SKIN, region=reg)
+            # Dark chitin crest ridge along scapula edge
+            ridge = [p + Vector((sx * 0.012, 0.028, 0.018)) for p in pts[:3]] + [pts[3] + Vector((sx * 0.01, 0.03, 0.025))]
+            self.add_smooth_tube(ridge, [0.014, 0.016, 0.011, 0.003], segs=3, sides=8, mat_name=MAT_TENDON, region=reg)
+
+        # 2. Bristling dorsal crest bone spikes
+        for base, tip, reg in (
+            (Vector((0.0, 0.08, 1.59)), Vector((0.0, 0.28, 1.66)), "SPK_MID"),
+            (Vector((0.0, 0.06, 1.68)), Vector((0.0, 0.34, 1.79)), "SPK_MID"),
+            (Vector((0.0, 0.02, 1.78)), Vector((0.0, 0.28, 1.93)), "SPK_MID"),
+            (Vector((0.0, -0.02, 1.88)), Vector((0.0, 0.24, 2.07)), "SPK_UP"),
+            (Vector((0.0, -0.07, 1.96)), Vector((0.0, 0.18, 2.16)), "SPK_UP"),
+        ):
+            mid = base.lerp(tip, 0.55) + Vector((0.0, 0.025, 0.02))
+            self.add_smooth_tube([base, mid, tip], [0.024, 0.013, 0.003], segs=3, sides=8, mat_name=MAT_TENDON, region=reg)
+
+        # 3. Wet stretching jaw-hinge sinew cords & sternocleidomastoid neck tendons
+        for sx, reg in ((1.0, "L_JAWT"), (-1.0, "R_JAWT")):
+            jpts = [
+                Vector((sx * 0.088, -0.34, 2.10)),
+                Vector((sx * 0.098, -0.43, 2.03)),
+                Vector((sx * 0.090, -0.51, 1.96)),
+            ]
+            self.add_smooth_tube(jpts, [0.013, 0.009, 0.011], segs=3, sides=8, mat_name=MAT_CORE, region=reg)
+            npts = [
+                Vector((sx * 0.075, -0.10, 1.96)),
+                Vector((sx * 0.088, -0.22, 2.04)),
+                Vector((sx * 0.076, -0.32, 2.12)),
+            ]
+            self.add_smooth_tube(npts, [0.016, 0.012, 0.014], segs=3, sides=8, mat_name=MAT_TENDON, region="NECK")
+            # Protruding collar bone ridge
+            cpts = [
+                Vector((sx * 0.03, -0.16, 1.95)),
+                Vector((sx * 0.16, -0.12, 1.97)),
+                Vector((sx * 0.28, -0.06, 1.94)),
+            ]
+            self.add_smooth_tube(cpts, [0.022, 0.017, 0.024], segs=3, sides=8, mat_name=MAT_SKIN, region=f"{'L' if sx > 0 else 'R'}_CLAV")
+
+        # 4. Segmented bony vestigial tail
+        t1_pts = [Vector((0.0, 0.16, 1.21)), Vector((0.0, 0.27, 1.15)), Vector((0.0, 0.36, 1.07))]
+        t2_pts = [Vector((0.0, 0.36, 1.07)), Vector((0.0, 0.45, 0.99)), Vector((0.0, 0.54, 0.89))]
+        self.add_smooth_tube(t1_pts, [0.044, 0.032, 0.025], segs=4, sides=10, mat_name=MAT_SKIN, region="TAIL1")
+        self.add_smooth_tube(t2_pts, [0.025, 0.015, 0.004], segs=4, sides=8, mat_name=MAT_TENDON, region="TAIL2")
+        for p, r, reg in (
+            (Vector((0.0, 0.24, 1.19)), 0.012, "TAIL1"),
+            (Vector((0.0, 0.33, 1.11)), 0.011, "TAIL1"),
+            (Vector((0.0, 0.44, 1.01)), 0.009, "TAIL2"),
+        ):
+            self.add_smooth_tube([p, p + Vector((0.0, 0.04, 0.05))], [r, 0.003], segs=2, sides=6, mat_name=MAT_TENDON, region=reg)
+
+        # 5. Elbow & heel bone spurs + gnarled knuckle nodes for terrifying silhouette
+        for sx in (1.0, -1.0):
+            pfx = "L" if sx > 0 else "R"
+            elbow = Vector((sx * 0.43, 0.05, 1.32))
+            self.add_smooth_tube([elbow, elbow + Vector((sx * 0.045, 0.085, 0.055))], [0.022, 0.004], segs=2, sides=7, mat_name=MAT_TENDON, region=f"{pfx}_ARM")
+            heel = Vector((sx * 0.21, 0.17, 0.34))
+            self.add_smooth_tube([heel, heel + Vector((0.0, 0.085, 0.045))], [0.020, 0.004], segs=2, sides=7, mat_name=MAT_TENDON, region=f"{pfx}_LEG")
+            for c in get_claw_specs(sx):
+                self.add_sphere_blob(c["k0"], (0.019, 0.019, 0.019), segs=8, rings=6, mat_name=MAT_TENDON, region=f"{pfx}_CLAW{c['idx']}")
+
     def finalize_mesh(self, mats):
         self.bm.verts.ensure_lookup_table()
         min_z = min(v.co.z for v in self.bm.verts)
@@ -1102,6 +1185,14 @@ def assign_anatomical_weights(mesh_obj, arm_obj, vert_regions):
         "JAW":     ["Jaw"],
         "L_EAR":   ["Head", "L_EarFrill_Base", "L_EarFrill_Tip"],
         "R_EAR":   ["Head", "R_EarFrill_Base", "R_EarFrill_Tip"],
+        "L_SCAP":  ["Spine3_Chest", "L_ShoulderBlade"],
+        "R_SCAP":  ["Spine3_Chest", "R_ShoulderBlade"],
+        "SPK_MID": ["Spine2", "Spine_Spike_Mid"],
+        "SPK_UP":  ["Spine3_Chest", "Spine_Spike_Upper"],
+        "L_JAWT":  ["Head", "Jaw", "L_JawTendon"],
+        "R_JAWT":  ["Head", "Jaw", "R_JawTendon"],
+        "TAIL1":   ["Pelvis", "Tail_Vestige_1", "Tail_Vestige_2"],
+        "TAIL2":   ["Tail_Vestige_1", "Tail_Vestige_2"],
         "L_RIB":   ["Spine2", "Spine3_Chest", "L_RibCage"],
         "R_RIB":   ["Spine2", "Spine3_Chest", "R_RibCage"],
         "L_CLAV":  ["Spine3_Chest", "L_Clavicle", "L_UpperArm"],
@@ -1428,6 +1519,16 @@ def build_all_animations(arm_obj):
     arm_obj.animation_data_create()
     actions = []
 
+    def set_extra_horror_bones(pq, bristle=0.0, scap_flare=0.0, jaw_t=0.0, tail_sway=0.0, tail_curl=0.0):
+        pq["L_ShoulderBlade"] = euler_q(-scap_flare * 0.5, -scap_flare * 0.4,  scap_flare)
+        pq["R_ShoulderBlade"] = euler_q(-scap_flare * 0.5,  scap_flare * 0.4, -scap_flare)
+        pq["Spine_Spike_Mid"] = euler_q(bristle, 0.0, 0.0)
+        pq["Spine_Spike_Upper"] = euler_q(bristle * 1.15, 0.0, 0.0)
+        pq["L_JawTendon"] = euler_q(jaw_t, 0.0, -jaw_t * 0.15)
+        pq["R_JawTendon"] = euler_q(jaw_t, 0.0,  jaw_t * 0.15)
+        pq["Tail_Vestige_1"] = euler_q(tail_curl, tail_sway * 0.5, tail_sway)
+        pq["Tail_Vestige_2"] = euler_q(tail_curl * 1.25, tail_sway * 0.6, tail_sway * 1.3)
+
     # 1. Idle_Listen (90f seamless loop, 3.0s @ 30fps)
     # Exact armature-space rotations via set_arm_rot:
     #   Spine/Neck (+Z): +rx FORWARD (-Y), -rx BACK (+Y)
@@ -1467,6 +1568,7 @@ def build_all_animations(arm_obj):
         set_arm_rot(arm_data, pl, pq, "R_Hand", 6.0 * math.sin(w - 0.6), 0.0, 0.0)
         set_claw_pose(pq, "L", 14.0 + 5.0 * breath, 22.0 + 6.0 * breath, splay=4.0, phase=w * 2.0, twitch=7.0)
         set_claw_pose(pq, "R", 14.0 + 5.0 * breath, 22.0 + 6.0 * breath, splay=4.0, phase=w * 2.0 + 1.1, twitch=7.0)
+        set_extra_horror_bones(pq, bristle=4.0 * breath, scap_flare=6.0 + 4.0 * breath, jaw_t=6.0 * (0.5 + 0.5 * breath), tail_sway=8.0 * math.sin(w), tail_curl=5.0 * breath)
         apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.21, -0.09, 0.045)), 0.0)
         apply_digitigrade_leg_ik(arm_data, pq, pl, -1, Vector((-0.21, -0.09, 0.045)), 0.0)
 
@@ -1501,6 +1603,7 @@ def build_all_animations(arm_obj):
         set_arm_rot(arm_data, pl, pq, "R_Hand", -12.0 * math.cos(w - 0.7), 0.0, 0.0)
         set_claw_pose(pq, "L", 18.0 + 6.0 * math.sin(w - 0.5), 24.0, splay=6.0, phase=w, twitch=5.0)
         set_claw_pose(pq, "R", 18.0 - 6.0 * math.sin(w - 0.5), 24.0, splay=6.0, phase=w + 1.5, twitch=5.0)
+        set_extra_horror_bones(pq, bristle=8.0 + 3.0 * br, scap_flare=10.0 + 4.0 * br, jaw_t=9.0, tail_sway=14.0 * sway, tail_curl=-6.0)
         ly, lz, lp = swing_foot_curve(u, stride_half=0.28, lift_height=0.19)
         ry, rz, rp = swing_foot_curve((u + 0.5) % 1.0, stride_half=0.28, lift_height=0.19)
         apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.21, ly, lz)), lp)
@@ -1536,6 +1639,7 @@ def build_all_animations(arm_obj):
         set_arm_rot(arm_data, pl, pq, "R_Hand", -18.0 * math.cos(w - 0.6), 0.0, 0.0)
         set_claw_pose(pq, "L", 28.0, 36.0, splay=10.0, phase=w * 2.0, twitch=6.0)
         set_claw_pose(pq, "R", 28.0, 36.0, splay=10.0, phase=w * 2.0 + 1.0, twitch=6.0)
+        set_extra_horror_bones(pq, bristle=24.0 + 6.0 * bound, scap_flare=18.0 + 6.0 * bound, jaw_t=26.0, tail_sway=18.0 * sway, tail_curl=-18.0)
         ly, lz, lp = swing_foot_curve(u, stride_half=0.40, lift_height=0.28)
         ry, rz, rp = swing_foot_curve((u + 0.5) % 1.0, stride_half=0.40, lift_height=0.28)
         apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.22, ly, lz)), lp)
@@ -1597,6 +1701,7 @@ def build_all_animations(arm_obj):
         set_arm_rot(arm_data, pl, pq, "R_Hand", -12.0, 0.0, 0.0)
         set_claw_pose(pq, "L", c_base, c_tip, splay=splay)
         set_claw_pose(pq, "R", c_base, c_tip, splay=splay)
+        set_extra_horror_bones(pq, bristle=26.0, scap_flare=22.0, jaw_t=max(0.0, jaw_p * 0.55), tail_sway=0.0, tail_curl=-14.0)
         apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector((0.23, -0.09, 0.045)), 0.0)
         apply_digitigrade_leg_ik(arm_data, pq, pl, -1, r_ball, 0.0)
 
@@ -1639,6 +1744,7 @@ def build_all_animations(arm_obj):
         set_arm_rot(arm_data, pl, pq, "R_Hand", -16.0 * e, 0.0, 0.0)
         set_claw_pose(pq, "L", -8.0 * e + 10.0, 10.0 + 14.0 * e, splay=18.0 * e + 4.0, phase=w * 8.0, twitch=5.0 * e)
         set_claw_pose(pq, "R", -8.0 * e + 10.0, 10.0 + 14.0 * e, splay=18.0 * e + 4.0, phase=w * 8.0 + 1.2, twitch=5.0 * e)
+        set_extra_horror_bones(pq, bristle=34.0 * e + 5.0 * trem, scap_flare=28.0 * e + 4.0 * trem, jaw_t=36.0 * e, tail_sway=6.0 * trem, tail_curl=18.0 * e)
         apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.25, -0.10, 0.045)), 0.0)
         apply_digitigrade_leg_ik(arm_data, pq, pl, -1, Vector((-0.25, -0.10, 0.045)), 0.0)
 
@@ -1676,10 +1782,45 @@ def build_all_animations(arm_obj):
         set_arm_rot(arm_data, pl, pq, "R_Hand", 12.0, 0.0, 0.0)
         set_claw_pose(pq, "L", 22.0, 32.0, splay=9.0, phase=w * 3.0, twitch=8.0)
         set_claw_pose(pq, "R", 22.0, 32.0, splay=9.0, phase=w * 3.0 + 1.4, twitch=8.0)
+        set_extra_horror_bones(pq, bristle=12.0 * sniff, scap_flare=10.0 + 5.0 * sniff, jaw_t=10.0 * sniff, tail_sway=12.0 * arc, tail_curl=4.0)
         apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.24, -0.14, 0.045)), 0.0)
-        apply_digitigrade_leg_ik(arm_data, pq, pl, -1, Vector((-0.24, -0.04, 0.045)), 0.0)
 
     actions.append(bake_clip(arm_obj, "Investigate_Sniff", 72, anim_sniff, step=2))
+
+    # 7. Search_Sweep (60f seamless loop, 2.0s @ 30fps) — predatory scan for a hidden player
+    def anim_search_sweep(arm_data, u, pl, pq):
+        w = 2.0 * math.pi * u
+        sweep = math.sin(w)
+        click = math.sin(w * 9.0) ** 2
+        pl["Pelvis"] = Vector((0.06 * sweep, -0.02, -0.12 + 0.03 * math.cos(w * 2.0)))
+        set_arm_rot(arm_data, pl, pq, "Pelvis", 7.0, 3.0 * sweep, 10.0 * sweep)
+        set_arm_rot(arm_data, pl, pq, "Spine1", 8.0, 0.0, 9.0 * sweep)
+        set_arm_rot(arm_data, pl, pq, "Spine2", 9.0, 0.0, 11.0 * sweep)
+        set_arm_rot(arm_data, pl, pq, "Spine3_Chest", 8.0, 0.0, 12.0 * sweep)
+        br = math.sin(w * 2.0)
+        pq["L_RibCage"] = euler_q(-2.0 * br, -5.5 * br, 2.5 * br)
+        pq["R_RibCage"] = euler_q(-2.0 * br,  5.5 * br, -2.5 * br)
+        set_arm_rot(arm_data, pl, pq, "Neck1", 4.0, 0.0, 16.0 * sweep)
+        set_arm_rot(arm_data, pl, pq, "Neck2", 2.0, 10.0 * sweep, 18.0 * sweep)
+        set_arm_rot(arm_data, pl, pq, "Head", -10.0, 14.0 * sweep, 26.0 * sweep)
+        set_arm_rot(arm_data, pl, pq, "Jaw", 16.0 + 12.0 * click, 0.0, 0.0)
+        pq["L_EarFrill_Base"] = euler_q(8.0, 10.0,  16.0 + 14.0 * math.sin(w * 4.0))
+        pq["L_EarFrill_Tip"] = euler_q(4.0,  8.0,  14.0 + 12.0 * math.sin(w * 4.0 + 0.6))
+        pq["R_EarFrill_Base"] = euler_q(8.0, -10.0, -16.0 - 14.0 * math.sin(w * 4.0 + 1.2))
+        pq["R_EarFrill_Tip"] = euler_q(4.0, -8.0, -14.0 - 12.0 * math.sin(w * 4.0 + 1.8))
+        set_arm_rot(arm_data, pl, pq, "L_UpperArm", -38.0 - 14.0 * sweep, 22.0 + 10.0 * abs(sweep), 0.0)
+        set_arm_rot(arm_data, pl, pq, "L_Forearm", -42.0, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "L_Hand", -8.0, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_UpperArm", -38.0 + 14.0 * sweep, -22.0 - 10.0 * abs(sweep), 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_Forearm", -42.0, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_Hand", -8.0, 0.0, 0.0)
+        set_claw_pose(pq, "L", 26.0, 34.0, splay=12.0, phase=w * 2.5, twitch=9.0)
+        set_claw_pose(pq, "R", 26.0, 34.0, splay=12.0, phase=w * 2.5 + 1.3, twitch=9.0)
+        set_extra_horror_bones(pq, bristle=18.0 + 6.0 * abs(sweep), scap_flare=14.0 + 5.0 * abs(sweep), jaw_t=14.0 * click, tail_sway=22.0 * sweep, tail_curl=6.0)
+        apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.24, -0.10, 0.045)), 0.0)
+        apply_digitigrade_leg_ik(arm_data, pq, pl, -1, Vector((-0.24, -0.10, 0.045)), 0.0)
+
+    actions.append(bake_clip(arm_obj, "Search_Sweep", 60, anim_search_sweep, step=2))
     return actions
 
 
@@ -1987,7 +2128,7 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
         draw.line([(640, 0), (640, 720)], fill=(38, 95, 115), width=2)
         draw.line([(0, 360), (1280, 360)], fill=(38, 95, 115), width=2)
         draw.rectangle([(410, 686), (870, 712)], fill=(10, 18, 26))
-        draw.text((428, 693), "49-BONE ARTICULATED RIG  //  IK GROUNDED FEET  //  ZERO SLIDE", fill=(160, 235, 255))
+        draw.text((428, 693), "57-BONE ARTICULATED RIG  //  7 ANIMS  //  IK GROUNDED FEET", fill=(160, 235, 255))
         grid.save(SKEL_ANIMS_PNG)
     print(f"[RENDER] Saved skeleton+anims sheet: {SKEL_ANIMS_PNG}")
 
@@ -2026,6 +2167,7 @@ def main():
     cb.build_arm(-1)
     cb.build_leg(+1)
     cb.build_leg(-1)
+    cb.build_horror_details()
     mesh_obj, vert_regions = cb.finalize_mesh(mats)
 
     print(f"[RIG] Building BlindStalker_Rig ({len(BONE_DEFS)} bones) & assigning region-isolated weights...")

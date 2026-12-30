@@ -141,6 +141,10 @@ def verify_wav_sfx():
         "locker_creak.wav",
         "monster_screech.wav",
         "monster_stomp.wav",
+        "monster_breath_loop.wav",
+        "monster_echolocate_click.wav",
+        "monster_claw_scrape.wav",
+        "monster_attack_slash.wav",
         "nut_clink.wav",
         "power_surge_alarm.wav",
         "sonar_ping.wav",
@@ -164,7 +168,7 @@ def verify_wav_sfx():
                 check("SFX", fname, ok, f"{dur:.2f}s {rate}Hz {ch}ch {sw*8}bit")
         except Exception as e:
             check("SFX", fname, False, str(e))
-    check("SFX", "Summary 13/13 WAV valid", ok_count == 13, f"{ok_count}/13")
+    check("SFX", "Summary 17/17 WAV valid", ok_count == 17, f"{ok_count}/17")
 
 
 def verify_vo_mp3():
@@ -255,6 +259,8 @@ def verify_optimizations(cs_contents):
     check("PBR", "SonarWaterURP GlossyEnvironmentReflection", "GlossyEnvironmentReflection" in open(os.path.join(ROOT, "Assets/Shaders/SonarWaterURP.shader"), encoding="utf-8").read())
     check("PBR", "ReflectionProbe setup in Builder", "ReflectionProbe" in builder and "boxProjection = true" in builder)
     check("PBR", "FlickeringLight script present", "Assets/Scripts/Core/FlickeringLight.cs" in cs_contents)
+    check("PBR", "StalkerEffectsController present", "Assets/Scripts/AI/StalkerEffectsController.cs" in cs_contents)
+    check("PBR", "Search_Sweep 7th clip wired", "Search_Sweep" in builder)
     pbr_dir = os.path.join(ROOT, "Assets/Textures/PBR")
     pbr_count = len([f for f in os.listdir(pbr_dir) if f.endswith(".png")]) if os.path.isdir(pbr_dir) else 0
     check("PBR", "24 seamless PBR PNG textures", pbr_count == 24, f"{pbr_count}/24")
