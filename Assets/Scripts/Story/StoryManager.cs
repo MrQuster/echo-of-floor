@@ -30,7 +30,7 @@ namespace EchoOfFloor
         [SerializeField] private AudioSource voSource;
 
         [Header("Timing & Progress")]
-        [SerializeField] private int logsTotal = 3;
+        [SerializeField] private int logsTotal = 5;
         [SerializeField] private float introDelay = 0.8f;
         [SerializeField] private float logAutoPlayGap = 0.45f;
         [SerializeField] private bool autoPlayIntro = true;
@@ -186,17 +186,25 @@ namespace EchoOfFloor
                 PlayLine("vo_04_artem_breaker1", false);
             else if (count == 2)
                 PlayLine("vo_06_artem_breaker2", false);
-            else if (count >= 3)
+            else if (count == 3)
+                PlayLine("vo_16_pa_sector_breach", false);
+            else if (count == 4)
+                PlayLine("vo_15_artem_breaker4", false);
+            else if (count >= 5)
                 PlayLine("vo_08_pa_power_restored", false);
         }
 
         public void NotifyCaught()
         {
+            if (_activeLine != null && string.Equals(_activeLine.id, "vo_09_artem_caught"))
+                return;
             PlayLine("vo_09_artem_caught", true);
         }
 
         public void NotifyVictory()
         {
+            if (_activeLine != null && string.Equals(_activeLine.id, "vo_10_artem_escape"))
+                return;
             PlayLine("vo_10_artem_escape", true);
         }
 

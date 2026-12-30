@@ -11,7 +11,9 @@ namespace EchoOfFloor
         Listen,
         Chase,
         Search,
-        Attack
+        Attack,
+        Stunned,
+        Cutscene
     }
 
     /// <summary>
@@ -50,6 +52,11 @@ namespace EchoOfFloor
         [SerializeField] private float searchDuration = 5.5f;
         [SerializeField] private float chaseRepathInterval = 0.18f;
 
+        [Header("Point-Blank Sonar Stun")]
+        [SerializeField] private float stunDistance = 5.2f;
+        [SerializeField] private float stunDuration = 2.0f;
+        [SerializeField] private float stunCooldown = 12f;
+
         [Header("References")]
         [SerializeField] private PlayerController player;
         [SerializeField] private Animator animator;
@@ -69,6 +76,13 @@ namespace EchoOfFloor
         private float _repathTimer;
         private bool _attackTriggered;
         private float _lastScreamTime = -10f;
+        private float _stunTimer;
+        private float _lastStunTime = -99f;
+        private float _cutsceneTimer;
+        private Vector3 _savedPosBeforeCutscene;
+        private Quaternion _savedRotBeforeCutscene;
+        private bool _hasSavedCutsceneTransform;
+        private AnimatorUpdateMode _savedAnimUpdateMode = AnimatorUpdateMode.Normal;
         private int _acousticObstacleLayer;
 
         // Pre-allocated raycast buffer (zero per-sound GC)
@@ -82,6 +96,10 @@ namespace EchoOfFloor
         private static readonly int ListenHash = Animator.StringToHash("Listen");
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int ScreamHash = Animator.StringToHash("Scream");
+        private static readonly int StunHash = Animator.StringToHash("Stun");
+        private static readonly int CutsceneBreakoutHash = Animator.StringToHash("CutsceneBreakout");
+        private static readonly int CutsceneStalkHash = Animator.StringToHash("CutsceneStalk");
+        private static readonly int KillGrabHash = Animator.StringToHash("KillGrab");
 
         private void Awake()
         {
@@ -110,12 +128,29 @@ namespace EchoOfFloor
             if (player == null)
                 player = FindObjectOfType<PlayerController>();
 
+            if (_agent != null && !_agent.enabled)
+            {
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+                    transform.position = hit.position;
+                _agent.enabled = true;
+            }
+            Debug.Log($"[EchoOfFloor] BlindStalker ready: isOnNavMesh={(_agent != null && _agent.isOnNavMesh)}, waypoints={(patrolWaypoints != null ? patrolWaypoints.Length : 0)}");
+
             _agent.speed = patrolSpeed;
             GoToNextWaypoint();
         }
 
         private void Update()
         {
+            if (CurrentState == MonsterState.Cutscene)
+            {
+                if (_cutsceneTimer > 0f)
+                {
+                    _cutsceneTimer -= Time.unscaledDeltaTime;
+                }
+                return;
+            }
+
             if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
             {
                 if (_agent.isOnNavMesh)
@@ -123,7 +158,7 @@ namespace EchoOfFloor
                 return;
             }
 
-            if (_agent.isOnNavMesh && _agent.isStopped && CurrentState != MonsterState.Listen && CurrentState != MonsterState.Attack)
+            if (_agent.isOnNavMesh && _agent.isStopped && CurrentState != MonsterState.Listen && CurrentState != MonsterState.Attack && CurrentState != MonsterState.Stunned)
                 _agent.isStopped = false;
 
             float dt = Time.deltaTime;
@@ -137,7 +172,7 @@ namespace EchoOfFloor
 
         private void HandleSoundHeard(SoundEvent evt)
         {
-            if (CurrentState == MonsterState.Attack)
+            if (CurrentState == MonsterState.Attack || CurrentState == MonsterState.Cutscene)
                 return;
 
             // Ignore own footsteps and screeches
@@ -148,6 +183,20 @@ namespace EchoOfFloor
 
             Vector3 earPos = transform.position + Vector3.up * 1.9f;
             float dist = Vector3.Distance(earPos, evt.Position);
+
+            // Point-blank player sonar pulse stuns the blind acoustic predator!
+            if (evt.SourceType == SoundSourceType.PlayerSonar &&
+                dist <= stunDistance &&
+                CurrentState != MonsterState.Stunned &&
+                Time.time - _lastStunTime >= stunCooldown)
+            {
+                TriggerSonarStun(evt.Position);
+                return;
+            }
+
+            if (CurrentState == MonsterState.Stunned)
+                return;
+
             float maxHearDist = evt.Radius * hearingMultiplier;
 
             if (dist > maxHearDist)
@@ -226,7 +275,7 @@ namespace EchoOfFloor
 
         private void UpdateCloseProximityCheck()
         {
-            if (player == null || CurrentState == MonsterState.Attack)
+            if (player == null || CurrentState == MonsterState.Attack || CurrentState == MonsterState.Stunned || CurrentState == MonsterState.Cutscene)
                 return;
 
             // Respect HidingLocker unless suspicion is critically high from player making noise inside
@@ -329,6 +378,23 @@ namespace EchoOfFloor
                     if (_agent.isOnNavMesh)
                         _agent.isStopped = true;
                     break;
+
+                case MonsterState.Stunned:
+                    if (_agent.isOnNavMesh)
+                        _agent.isStopped = true;
+                    _stunTimer -= dt;
+                    if (_stunTimer <= 0f)
+                    {
+                        if (_agent.isOnNavMesh)
+                            _agent.isStopped = false;
+                        TransitionTo(MonsterState.Search);
+                    }
+                    break;
+
+                case MonsterState.Cutscene:
+                    if (_agent.isOnNavMesh)
+                        _agent.isStopped = true;
+                    break;
             }
         }
 
@@ -340,7 +406,7 @@ namespace EchoOfFloor
             MonsterState prev = CurrentState;
             CurrentState = next;
 
-            if (_agent.isOnNavMesh && next != MonsterState.Listen && next != MonsterState.Attack)
+            if (_agent.isOnNavMesh && next != MonsterState.Listen && next != MonsterState.Attack && next != MonsterState.Stunned && next != MonsterState.Cutscene)
                 _agent.isStopped = false;
 
             switch (next)
@@ -374,6 +440,107 @@ namespace EchoOfFloor
                         HorrorAudioBank.Play3D(audioBank.monsterClawScrape, transform.position + Vector3.up * 0.6f, 0.72f, 0.1f, 20f);
                     break;
             }
+        }
+
+        private void TriggerSonarStun(Vector3 sonarOrigin)
+        {
+            _lastStunTime = Time.time;
+            _stunTimer = stunDuration;
+            _targetSoundPos = sonarOrigin;
+            _suspicion = Mathf.Max(_suspicion, 70f);
+            CurrentState = MonsterState.Stunned;
+
+            if (_agent.isOnNavMesh)
+                _agent.isStopped = true;
+
+            TriggerAnim(StunHash);
+            EmitScreech();
+            if (effects != null)
+                effects.TriggerScreamBurst();
+            if (player != null)
+                player.AddCameraShake(0.45f);
+        }
+
+        public void EnterCutscenePose(Vector3 pos, Quaternion rot, string animTrigger, float holdSeconds)
+        {
+            _savedPosBeforeCutscene = transform.position;
+            _savedRotBeforeCutscene = transform.rotation;
+            _hasSavedCutsceneTransform = true;
+
+            CurrentState = MonsterState.Cutscene;
+            _cutsceneTimer = holdSeconds;
+
+            if (_agent != null && _agent.enabled)
+            {
+                if (_agent.isOnNavMesh)
+                    _agent.isStopped = true;
+                _agent.enabled = false;
+            }
+
+            transform.SetPositionAndRotation(pos, rot);
+
+            if (animator != null)
+            {
+                _savedAnimUpdateMode = animator.updateMode;
+                animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+                if (!string.IsNullOrEmpty(animTrigger))
+                    TriggerAnim(Animator.StringToHash(animTrigger));
+            }
+        }
+
+        public void ExitCutscenePose()
+        {
+            if (animator != null)
+                animator.updateMode = _savedAnimUpdateMode;
+
+            if (_hasSavedCutsceneTransform)
+            {
+                transform.SetPositionAndRotation(_savedPosBeforeCutscene, _savedRotBeforeCutscene);
+                _hasSavedCutsceneTransform = false;
+            }
+
+            if (_agent != null && !_agent.enabled)
+                _agent.enabled = true;
+
+            CurrentState = MonsterState.Patrol;
+            GoToNextWaypoint();
+        }
+
+        public void TriggerKillGrab(Transform cameraTarget)
+        {
+            _attackTriggered = true;
+            CurrentState = MonsterState.Cutscene;
+
+            if (_agent != null && _agent.enabled)
+            {
+                if (_agent.isOnNavMesh)
+                    _agent.isStopped = true;
+                _agent.enabled = false;
+            }
+
+            if (cameraTarget != null)
+            {
+                Vector3 fwd = cameraTarget.forward;
+                fwd.y = 0f;
+                if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
+                fwd.Normalize();
+                Vector3 grabPos = new Vector3(cameraTarget.position.x, transform.position.y, cameraTarget.position.z) + fwd * 1.45f;
+                transform.position = grabPos;
+                transform.rotation = Quaternion.LookRotation(-fwd);
+            }
+
+            if (animator != null)
+            {
+                _savedAnimUpdateMode = animator.updateMode;
+                animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+                TriggerAnim(KillGrabHash);
+            }
+
+            EmitScreech();
+            if (audioBank != null && audioBank.monsterAttackSlash != null)
+                HorrorAudioBank.Play3D(audioBank.monsterAttackSlash, transform.position + Vector3.up * 1.4f, 1.0f, 0.04f, 24f);
+            if (effects != null)
+                effects.TriggerAttackBurst();
         }
 
         private void TriggerAttack()

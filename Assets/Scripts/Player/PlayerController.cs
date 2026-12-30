@@ -49,6 +49,7 @@ namespace EchoOfFloor
         public bool IsHiding { get; private set; }
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
+        public bool IsCutsceneLocked { get; private set; }
         public float Stamina01 => maxStamina <= 0f ? 1f : Mathf.Clamp01(_stamina / maxStamina);
         public AcousticSurfaceType CurrentSurface => _activeSurface;
 
@@ -87,6 +88,12 @@ namespace EchoOfFloor
             CurrentNoiseLevel = Mathf.MoveTowards(CurrentNoiseLevel, 0f, Time.deltaTime * 0.9f);
             if (_shakeIntensity > 0f)
                 _shakeIntensity = Mathf.MoveTowards(_shakeIntensity, 0f, Time.deltaTime * 2.4f);
+
+            if (IsCutsceneLocked)
+            {
+                IsSprinting = false;
+                return;
+            }
 
             if (!playing)
             {
@@ -273,6 +280,16 @@ namespace EchoOfFloor
         public void AddCameraShake(float amount)
         {
             _shakeIntensity = Mathf.Clamp(_shakeIntensity + amount, 0f, 1.5f);
+        }
+
+        public void SetCutsceneControl(bool locked)
+        {
+            IsCutsceneLocked = locked;
+            if (locked)
+            {
+                IsSprinting = false;
+                CurrentNoiseLevel = 0f;
+            }
         }
 
         public void SetHiding(bool hiding, Transform insideAnchor, Transform exitAnchor)

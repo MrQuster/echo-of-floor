@@ -26,7 +26,7 @@ COMPLETE_BLEND = os.path.join(PROJECT_ROOT, "Blender", "EchoOfFloor_CompleteScen
 SPEC_JSON = os.path.join(PROJECT_ROOT, "Assets", "Data", "MapLayoutSpec.json")
 
 RENDERS_DIR = os.path.join(PROJECT_ROOT, "Renders")
-ARTIFACT_DIR = "/home/honey/.gemini/antigravity/brain/7ee8a27c-3033-441c-a333-a232914444bc"
+ARTIFACT_DIR = "/home/honey/.gemini/antigravity/brain/dd42999e-2f57-4024-9640-760100415a7e"
 
 os.makedirs(RENDERS_DIR, exist_ok=True)
 os.makedirs(ARTIFACT_DIR, exist_ok=True)
@@ -101,7 +101,7 @@ def look_at_camera(name, loc, target, lens=28.0, collection=None):
     cam_data = bpy.data.cameras.new(name)
     cam_data.lens = lens
     cam_data.clip_start = 0.05
-    cam_data.clip_end = 150.0
+    cam_data.clip_end = 250.0
     cam_obj = bpy.data.objects.new(name, cam_data)
     cam_obj.location = Vector(loc)
     direction = Vector(target) - cam_obj.location
@@ -550,8 +550,8 @@ def main():
     set_world_color(scene, (0.02, 0.025, 0.035), 1.0)
     clear_collection_objects(lights_coll)
 
-    # Atmospheric overhead fill + distinct room accent pools
-    add_light("Ov_Key", "AREA", (-4.0, -8.0, 28.0), (0.76, 0.86, 1.0), 65000.0, size=24.0, target=(0.0, 0.0, 0.0), collection=lights_coll)
+    # Atmospheric overhead fill + distinct room accent pools across ALL 22 rooms (78m x 62m)
+    add_light("Ov_Key", "AREA", (-6.0, -10.0, 48.0), (0.76, 0.86, 1.0), 195000.0, size=48.0, target=(0.0, 0.0, 0.0), collection=lights_coll)
     add_light("Ov_Lobby", "POINT", (-16.0, -12.0, 4.8), (0.45, 0.88, 1.0), 1800.0, radius=1.2, collection=lights_coll)
     add_light("Ov_Security", "POINT", (-8.0, -11.0, 4.5), (1.0, 0.72, 0.36), 1400.0, radius=1.0, collection=lights_coll)
     add_light("Ov_Atrium", "POINT", (0.5, -9.0, 5.2), (0.75, 0.88, 1.0), 1900.0, radius=1.4, collection=lights_coll)
@@ -562,8 +562,16 @@ def main():
     add_light("Ov_Contain", "POINT", (14.0, 10.5, 5.2), (1.0, 0.16, 0.18), 3400.0, radius=1.2, collection=lights_coll)
     add_light("Ov_Server", "POINT", (16.5, -3.5, 4.8), (0.25, 0.78, 1.0), 1800.0, radius=1.0, collection=lights_coll)
     add_light("Ov_Tunnel", "POINT", (12.0, -12.5, 4.6), (0.22, 0.90, 0.78), 2000.0, radius=1.2, collection=lights_coll)
+    add_light("Ov_NorthDecon", "POINT", (0.0, 20.0, 5.0), (0.18, 0.82, 1.0), 3200.0, radius=1.4, collection=lights_coll)
+    add_light("Ov_Cryo", "POINT", (-26.0, 25.0, 5.2), (0.25, 0.72, 1.0), 2800.0, radius=1.4, collection=lights_coll)
+    add_light("Ov_Substation", "POINT", (24.0, 25.0, 5.2), (1.0, 0.68, 0.22), 2800.0, radius=1.4, collection=lights_coll)
+    add_light("Ov_Medical", "POINT", (-31.0, 12.0, 5.2), (0.78, 0.92, 1.0), 2600.0, radius=1.4, collection=lights_coll)
+    add_light("Ov_Barracks", "POINT", (-31.0, -8.0, 5.2), (1.0, 0.74, 0.42), 2600.0, radius=1.4, collection=lights_coll)
+    add_light("Ov_DeepSump", "POINT", (32.0, 2.0, 5.2), (0.20, 0.92, 0.66), 3400.0, radius=1.6, collection=lights_coll)
+    add_light("Ov_SouthArchive", "POINT", (0.0, -24.5, 5.2), (0.30, 0.76, 1.0), 2800.0, radius=1.4, collection=lights_coll)
+    add_light("Ov_WestCargo", "POINT", (-28.0, -24.5, 5.2), (1.0, 0.66, 0.28), 2600.0, radius=1.4, collection=lights_coll)
 
-    cam1 = look_at_camera("Cam_Overview", (-4.5, -34.0, 38.0), (0.5, -1.0, 0.0), lens=32.0, collection=lights_coll)
+    cam1 = look_at_camera("Cam_Overview", (-6.0, -58.0, 62.0), (0.0, -1.0, 0.0), lens=32.0, collection=lights_coll)
     scene.camera = cam1
     save_and_copy_render(scene, "final_overview_populated.png")
 

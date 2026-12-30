@@ -13,7 +13,7 @@ namespace EchoOfFloor
     }
 
     /// <summary>
-    /// Singleton coordinating Floor B4 progression (3 breakers -> elevator powered),
+    /// Singleton coordinating Floor B4 progression (5 breakers -> elevator powered),
     /// pause/restart/death/victory states, cursor locking, and global alarm wave.
     /// </summary>
     public class GameManager : MonoBehaviour
@@ -21,7 +21,7 @@ namespace EchoOfFloor
         public static GameManager Instance { get; private set; }
 
         [Header("Objective Settings")]
-        [SerializeField] private int breakersRequired = 3;
+        [SerializeField] private int breakersRequired = 5;
         [SerializeField] private Transform alarmOrigin;
         [SerializeField] private float powerSurgeWaveRadius = 48f;
 
@@ -123,8 +123,24 @@ namespace EchoOfFloor
 
             CurrentState = GameState.Caught;
             SetCursorLocked(false);
+
+            if (StoryManager.Instance != null)
+                StoryManager.Instance.NotifyCaught();
+
+            if (CutsceneDirector.Instance != null)
+            {
+                CutsceneDirector.Instance.PlayKillGrabCutscene();
+            }
+            else
+            {
+                FinalizePlayerCaught();
+            }
+        }
+
+        public void FinalizePlayerCaught()
+        {
             Time.timeScale = 0.25f;
-            OnGameStateChanged?.Invoke(CurrentState);
+            OnGameStateChanged?.Invoke(GameState.Caught);
         }
 
         public void TriggerVictory()
@@ -134,8 +150,24 @@ namespace EchoOfFloor
 
             CurrentState = GameState.Victory;
             SetCursorLocked(false);
+
+            if (StoryManager.Instance != null)
+                StoryManager.Instance.NotifyVictory();
+
+            if (CutsceneDirector.Instance != null)
+            {
+                CutsceneDirector.Instance.PlayVictoryEscapeCutscene();
+            }
+            else
+            {
+                FinalizeVictory();
+            }
+        }
+
+        public void FinalizeVictory()
+        {
             Time.timeScale = 0.0f;
-            OnGameStateChanged?.Invoke(CurrentState);
+            OnGameStateChanged?.Invoke(GameState.Victory);
         }
 
         public void SetPaused(bool paused)

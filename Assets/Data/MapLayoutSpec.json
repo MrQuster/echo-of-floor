@@ -3,17 +3,33 @@
   "floor": "B4",
   "footprint_blender": {
     "x": [
-      -22.0,
-      22.0
+      -39.0,
+      39.0
     ],
     "y": [
-      -18.0,
-      18.0
+      -31.0,
+      31.0
     ],
     "z": [
       -0.32,
       3.6
-    ]
+    ],
+    "width_m": 78.0,
+    "depth_m": 62.0,
+    "area_m2": 4836.0
+  },
+  "room_count": 22,
+  "anchor_count": 205,
+  "anchor_counts_by_category": {
+    "breaker": 5,
+    "cutscene": 2,
+    "elevator": 1,
+    "locker": 16,
+    "prop": 138,
+    "spawn": 2,
+    "story_log": 5,
+    "water_zone": 8,
+    "waypoint": 28
   },
   "wall_thickness": 0.35,
   "doorway_default": {
@@ -28,6 +44,7 @@
   "rooms": [
     {
       "id": "LiftLobby",
+      "sector": "A",
       "name": "Lift Lobby (Start/Exit)",
       "bounds_xy": [
         -20,
@@ -39,6 +56,7 @@
     },
     {
       "id": "WestAccessHall",
+      "sector": "A",
       "name": "West Access Hall",
       "bounds_xy": [
         -20,
@@ -50,6 +68,7 @@
     },
     {
       "id": "SecurityCheckpoint",
+      "sector": "A",
       "name": "Security Checkpoint",
       "bounds_xy": [
         -12,
@@ -61,6 +80,7 @@
     },
     {
       "id": "CentralAtrium",
+      "sector": "A",
       "name": "Central Atrium / Triage",
       "bounds_xy": [
         -4,
@@ -73,6 +93,7 @@
     },
     {
       "id": "MainSpine",
+      "sector": "A",
       "name": "Main Spine Corridor",
       "bounds_xy": [
         -12,
@@ -84,6 +105,7 @@
     },
     {
       "id": "GeneratorRoom",
+      "sector": "A",
       "name": "Generator Room (Breaker #1)",
       "bounds_xy": [
         -20,
@@ -95,6 +117,7 @@
     },
     {
       "id": "AnechoicLab",
+      "sector": "A",
       "name": "Anechoic Acoustic Lab (Breaker #2)",
       "bounds_xy": [
         -10,
@@ -106,6 +129,7 @@
     },
     {
       "id": "ContainmentBay",
+      "sector": "A",
       "name": "Containment Cryo Bay (Monster Origin)",
       "bounds_xy": [
         8,
@@ -117,6 +141,7 @@
     },
     {
       "id": "ServerArchive",
+      "sector": "A",
       "name": "Server & Telemetry Archive",
       "bounds_xy": [
         12,
@@ -128,6 +153,7 @@
     },
     {
       "id": "FloodedTunnel",
+      "sector": "A",
       "name": "Flooded Maintenance Tunnel (Breaker #3)",
       "bounds_xy": [
         4,
@@ -137,9 +163,453 @@
       ],
       "floor_z": -0.18,
       "water_z": -0.04
+    },
+    {
+      "id": "NorthDeconCorridor",
+      "sector": "B",
+      "name": "North Decontamination Airlock Corridor",
+      "bounds_xy": [
+        -22,
+        22,
+        18,
+        22
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "CryoColdStorage",
+      "sector": "B",
+      "name": "Cryo Cold Storage & Morgue Bay",
+      "bounds_xy": [
+        -37,
+        -10,
+        22,
+        29
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "AuxiliarySubstation",
+      "sector": "B",
+      "name": "Auxiliary Substation & Cooling Pumps (Breaker #4)",
+      "bounds_xy": [
+        10,
+        37,
+        22,
+        29
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "NorthAcousticGallery",
+      "sector": "B",
+      "name": "North Acoustic Observation Gallery",
+      "bounds_xy": [
+        -10,
+        10,
+        22,
+        29
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "WestTransitSpine",
+      "sector": "C1",
+      "name": "West Transit Spine",
+      "bounds_xy": [
+        -27,
+        -22,
+        -18,
+        22
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "MedicalInfirmary",
+      "sector": "C1",
+      "name": "Medical Infirmary & Autopsy Suite",
+      "bounds_xy": [
+        -37,
+        -27,
+        4,
+        22
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "CrewBarracks",
+      "sector": "C1",
+      "name": "Crew Barracks & Locker Wing",
+      "bounds_xy": [
+        -37,
+        -27,
+        -18,
+        4
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "WestCargoDock",
+      "sector": "C1",
+      "name": "West Cargo Receiving Dock",
+      "bounds_xy": [
+        -37,
+        -12,
+        -29,
+        -18
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "EastPipeway",
+      "sector": "C2",
+      "name": "East High-Voltage Pipeway",
+      "bounds_xy": [
+        22,
+        27,
+        -18,
+        22
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "DeepFloodedSump",
+      "sector": "C2",
+      "name": "Deep Flooded Pump Sump (Breaker #5)",
+      "bounds_xy": [
+        27,
+        37,
+        -18,
+        22
+      ],
+      "floor_z": -0.22,
+      "water_z": -0.04
+    },
+    {
+      "id": "SouthArchiveBunker",
+      "sector": "C2",
+      "name": "South Archive & Communications Bunker",
+      "bounds_xy": [
+        -12,
+        14,
+        -29,
+        -18
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "SouthEscapeConduit",
+      "sector": "C2",
+      "name": "South Emergency Escape Conduit",
+      "bounds_xy": [
+        14,
+        37,
+        -29,
+        -18
+      ],
+      "floor_z": 0.0
     }
   ],
+  "room_links": [
+    [
+      "LiftLobby",
+      "WestAccessHall"
+    ],
+    [
+      "LiftLobby",
+      "SecurityCheckpoint"
+    ],
+    [
+      "WestAccessHall",
+      "MainSpine"
+    ],
+    [
+      "WestAccessHall",
+      "GeneratorRoom"
+    ],
+    [
+      "SecurityCheckpoint",
+      "MainSpine"
+    ],
+    [
+      "SecurityCheckpoint",
+      "CentralAtrium"
+    ],
+    [
+      "MainSpine",
+      "CentralAtrium"
+    ],
+    [
+      "MainSpine",
+      "AnechoicLab"
+    ],
+    [
+      "MainSpine",
+      "ContainmentBay"
+    ],
+    [
+      "MainSpine",
+      "ServerArchive"
+    ],
+    [
+      "CentralAtrium",
+      "ServerArchive"
+    ],
+    [
+      "CentralAtrium",
+      "FloodedTunnel"
+    ],
+    [
+      "ServerArchive",
+      "FloodedTunnel"
+    ],
+    [
+      "GeneratorRoom",
+      "AnechoicLab"
+    ],
+    [
+      "AnechoicLab",
+      "ContainmentBay"
+    ],
+    [
+      "ContainmentBay",
+      "ServerArchive"
+    ],
+    [
+      "GeneratorRoom",
+      "NorthDeconCorridor"
+    ],
+    [
+      "AnechoicLab",
+      "NorthDeconCorridor"
+    ],
+    [
+      "ContainmentBay",
+      "NorthDeconCorridor"
+    ],
+    [
+      "NorthDeconCorridor",
+      "CryoColdStorage"
+    ],
+    [
+      "NorthDeconCorridor",
+      "NorthAcousticGallery"
+    ],
+    [
+      "NorthDeconCorridor",
+      "AuxiliarySubstation"
+    ],
+    [
+      "CryoColdStorage",
+      "NorthAcousticGallery"
+    ],
+    [
+      "NorthAcousticGallery",
+      "AuxiliarySubstation"
+    ],
+    [
+      "WestAccessHall",
+      "WestTransitSpine"
+    ],
+    [
+      "GeneratorRoom",
+      "WestTransitSpine"
+    ],
+    [
+      "NorthDeconCorridor",
+      "WestTransitSpine"
+    ],
+    [
+      "CryoColdStorage",
+      "WestTransitSpine"
+    ],
+    [
+      "CryoColdStorage",
+      "MedicalInfirmary"
+    ],
+    [
+      "WestTransitSpine",
+      "MedicalInfirmary"
+    ],
+    [
+      "WestTransitSpine",
+      "CrewBarracks"
+    ],
+    [
+      "MedicalInfirmary",
+      "CrewBarracks"
+    ],
+    [
+      "CrewBarracks",
+      "WestCargoDock"
+    ],
+    [
+      "WestTransitSpine",
+      "WestCargoDock"
+    ],
+    [
+      "LiftLobby",
+      "WestCargoDock"
+    ],
+    [
+      "ContainmentBay",
+      "EastPipeway"
+    ],
+    [
+      "ServerArchive",
+      "EastPipeway"
+    ],
+    [
+      "NorthDeconCorridor",
+      "EastPipeway"
+    ],
+    [
+      "AuxiliarySubstation",
+      "EastPipeway"
+    ],
+    [
+      "AuxiliarySubstation",
+      "DeepFloodedSump"
+    ],
+    [
+      "EastPipeway",
+      "DeepFloodedSump"
+    ],
+    [
+      "WestCargoDock",
+      "SouthArchiveBunker"
+    ],
+    [
+      "SecurityCheckpoint",
+      "SouthArchiveBunker"
+    ],
+    [
+      "CentralAtrium",
+      "SouthArchiveBunker"
+    ],
+    [
+      "SouthArchiveBunker",
+      "SouthEscapeConduit"
+    ],
+    [
+      "FloodedTunnel",
+      "SouthEscapeConduit"
+    ],
+    [
+      "EastPipeway",
+      "SouthEscapeConduit"
+    ],
+    [
+      "DeepFloodedSump",
+      "SouthEscapeConduit"
+    ]
+  ],
   "openings": [
+    {
+      "name": "Door_Lobby_CargoDock_A",
+      "kind": "door",
+      "wall_id": "Ext_South",
+      "axis": "X",
+      "center": [
+        -16.5,
+        -16.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Lift Lobby <-> West Cargo Dock (north)"
+    },
+    {
+      "name": "Door_Security_SouthBunker_A",
+      "kind": "door",
+      "wall_id": "Ext_South",
+      "axis": "X",
+      "center": [
+        -8.0,
+        -16.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Security <-> South Archive Bunker (north)"
+    },
+    {
+      "name": "Door_Atrium_SouthBunker_A",
+      "kind": "door",
+      "wall_id": "Ext_South",
+      "axis": "X",
+      "center": [
+        1.0,
+        -16.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Central Atrium <-> South Archive Bunker (north)"
+    },
+    {
+      "name": "Door_Tunnel_Escape_A",
+      "kind": "door",
+      "wall_id": "Ext_South",
+      "axis": "X",
+      "center": [
+        16.8,
+        -16.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Flooded Tunnel <-> South Escape Conduit (north)"
+    },
+    {
+      "name": "Door_Gen_NorthDecon_A",
+      "kind": "door",
+      "wall_id": "Ext_North",
+      "axis": "X",
+      "center": [
+        -16.0,
+        16.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Generator <-> North Decon Corridor (south)"
+    },
+    {
+      "name": "Door_Anechoic_NorthDecon_A",
+      "kind": "door",
+      "wall_id": "Ext_North",
+      "axis": "X",
+      "center": [
+        -2.0,
+        16.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Anechoic <-> North Decon Corridor (south)"
+    },
+    {
+      "name": "Door_Contain_NorthDecon_A",
+      "kind": "door",
+      "wall_id": "Ext_North",
+      "axis": "X",
+      "center": [
+        14.0,
+        16.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Containment <-> North Decon Corridor (south)"
+    },
     {
       "name": "Elevator_Shaft_Recess",
       "kind": "shaft",
@@ -154,6 +624,66 @@
       "z0": 0.0,
       "z1": 2.85,
       "note": "Freight elevator shaft opening"
+    },
+    {
+      "name": "Door_WestHall_WestSpine_A",
+      "kind": "door",
+      "wall_id": "Ext_West",
+      "axis": "Y",
+      "center": [
+        -20.0,
+        -2.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Access Hall <-> West Transit Spine (east)"
+    },
+    {
+      "name": "Door_Gen_WestSpine_A",
+      "kind": "door",
+      "wall_id": "Ext_West",
+      "axis": "Y",
+      "center": [
+        -20.0,
+        10.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Generator <-> West Transit Spine (east)"
+    },
+    {
+      "name": "Door_Server_EastPipe_A",
+      "kind": "door",
+      "wall_id": "Ext_East",
+      "axis": "Y",
+      "center": [
+        20.0,
+        -0.1,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Server Archive <-> East Pipeway (west)"
+    },
+    {
+      "name": "Door_Contain_EastPipe_A",
+      "kind": "door",
+      "wall_id": "Ext_East",
+      "axis": "Y",
+      "center": [
+        20.0,
+        10.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Containment Bay <-> East Pipeway (west)"
     },
     {
       "name": "Door_Lobby_WestHall",
@@ -381,6 +911,21 @@
       "note": "Spine <-> Server Archive"
     },
     {
+      "name": "Door_Atrium_SouthVestibule",
+      "kind": "door",
+      "wall_id": "Atrium_S_Wall",
+      "axis": "X",
+      "center": [
+        1.0,
+        -14.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Atrium <-> South Archive vestibule"
+    },
+    {
       "name": "Grate_Atrium_Tunnel",
       "kind": "grate_window",
       "wall_id": "Atrium_E_Tunnel_W",
@@ -454,6 +999,21 @@
       "z0": 0.0,
       "z1": 2.55,
       "note": "Server south airlock door"
+    },
+    {
+      "name": "Door_Gen_NorthVestibule",
+      "kind": "door",
+      "wall_id": "Gen_N_Wall",
+      "axis": "X",
+      "center": [
+        -16.0,
+        14.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Generator <-> North Decon vestibule"
     },
     {
       "name": "Door_Gen_Connector",
@@ -604,6 +1164,621 @@
       "z0": 0.0,
       "z1": 2.5,
       "note": "Server <-> Containment Airlock"
+    },
+    {
+      "name": "Door_Gen_NorthDecon_B",
+      "kind": "door",
+      "wall_id": "NorthDecon_S_Wall",
+      "axis": "X",
+      "center": [
+        -16.0,
+        18.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "North Decon <-> Generator"
+    },
+    {
+      "name": "Door_Anechoic_NorthDecon_B",
+      "kind": "door",
+      "wall_id": "NorthDecon_S_Wall",
+      "axis": "X",
+      "center": [
+        -2.0,
+        18.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "North Decon <-> Anechoic Lab"
+    },
+    {
+      "name": "Door_Contain_NorthDecon_B",
+      "kind": "door",
+      "wall_id": "NorthDecon_S_Wall",
+      "axis": "X",
+      "center": [
+        14.0,
+        18.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "North Decon <-> Containment Bay"
+    },
+    {
+      "name": "Door_Medical_Cryo",
+      "kind": "door",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        -32.0,
+        22.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Medical Infirmary <-> Cryo Cold Storage"
+    },
+    {
+      "name": "Door_WestSpine_Cryo",
+      "kind": "door",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        -24.5,
+        22.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Transit Spine <-> Cryo Cold Storage"
+    },
+    {
+      "name": "Door_NorthDecon_Cryo",
+      "kind": "door",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        -16.0,
+        22.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "North Decon <-> Cryo Cold Storage"
+    },
+    {
+      "name": "Win_Gallery_Decon_W",
+      "kind": "window",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        -4.8,
+        22.0,
+        1.725
+      ],
+      "width": 4.0,
+      "z0": 1.0,
+      "z1": 2.45,
+      "note": "Armored observation window Acoustic Gallery -> North Decon west"
+    },
+    {
+      "name": "Door_NorthDecon_Gallery",
+      "kind": "door",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        0.0,
+        22.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "North Decon <-> North Acoustic Gallery"
+    },
+    {
+      "name": "Win_Gallery_Decon_E",
+      "kind": "window",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        4.8,
+        22.0,
+        1.725
+      ],
+      "width": 4.0,
+      "z0": 1.0,
+      "z1": 2.45,
+      "note": "Armored observation window Acoustic Gallery -> North Decon east"
+    },
+    {
+      "name": "Door_NorthDecon_Substation",
+      "kind": "door",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        16.0,
+        22.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "North Decon <-> Auxiliary Substation"
+    },
+    {
+      "name": "Door_EastPipe_Substation",
+      "kind": "door",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        24.5,
+        22.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "East Pipeway <-> Auxiliary Substation"
+    },
+    {
+      "name": "Door_Sump_Substation",
+      "kind": "door",
+      "wall_id": "NorthWing_Y22_Wall",
+      "axis": "X",
+      "center": [
+        32.0,
+        22.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Deep Flooded Sump <-> Auxiliary Substation"
+    },
+    {
+      "name": "Door_Cryo_Gallery",
+      "kind": "door",
+      "wall_id": "North_Cryo_Gallery_Div",
+      "axis": "Y",
+      "center": [
+        -10.0,
+        25.5,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Cryo Cold Storage <-> North Acoustic Gallery"
+    },
+    {
+      "name": "Door_Gallery_Substation",
+      "kind": "door",
+      "wall_id": "North_Gallery_Sub_Div",
+      "axis": "Y",
+      "center": [
+        10.0,
+        25.5,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "North Acoustic Gallery <-> Auxiliary Substation"
+    },
+    {
+      "name": "Door_WestHall_WestSpine_B",
+      "kind": "door",
+      "wall_id": "WestSpine_E_Wall",
+      "axis": "Y",
+      "center": [
+        -22.0,
+        -2.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Transit Spine <-> West Access Hall"
+    },
+    {
+      "name": "Door_Gen_WestSpine_B",
+      "kind": "door",
+      "wall_id": "WestSpine_E_Wall",
+      "axis": "Y",
+      "center": [
+        -22.0,
+        10.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "West Transit Spine <-> Generator Room"
+    },
+    {
+      "name": "Arch_WestSpine_NorthDecon",
+      "kind": "arch",
+      "wall_id": "WestSpine_E_Wall",
+      "axis": "Y",
+      "center": [
+        -22.0,
+        20.0,
+        1.35
+      ],
+      "width": 2.8,
+      "z0": 0.0,
+      "z1": 2.7,
+      "note": "West Transit Spine <-> North Decon Corridor"
+    },
+    {
+      "name": "Door_WestSpine_Barracks_S",
+      "kind": "door",
+      "wall_id": "WestSpine_W_Wall",
+      "axis": "Y",
+      "center": [
+        -27.0,
+        -13.5,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Transit Spine <-> Crew Barracks south"
+    },
+    {
+      "name": "Door_WestSpine_Barracks_N",
+      "kind": "door",
+      "wall_id": "WestSpine_W_Wall",
+      "axis": "Y",
+      "center": [
+        -27.0,
+        -2.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Transit Spine <-> Crew Barracks north"
+    },
+    {
+      "name": "Door_WestSpine_Medical_S",
+      "kind": "door",
+      "wall_id": "WestSpine_W_Wall",
+      "axis": "Y",
+      "center": [
+        -27.0,
+        8.5,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Transit Spine <-> Medical Infirmary south"
+    },
+    {
+      "name": "Win_WestSpine_Medical",
+      "kind": "window",
+      "wall_id": "WestSpine_W_Wall",
+      "axis": "Y",
+      "center": [
+        -27.0,
+        13.5,
+        1.725
+      ],
+      "width": 3.8,
+      "z0": 1.0,
+      "z1": 2.45,
+      "note": "Armored viewing window West Transit Spine -> Medical Infirmary"
+    },
+    {
+      "name": "Door_WestSpine_Medical_N",
+      "kind": "door",
+      "wall_id": "WestSpine_W_Wall",
+      "axis": "Y",
+      "center": [
+        -27.0,
+        18.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Transit Spine <-> Medical Infirmary north"
+    },
+    {
+      "name": "Door_Barracks_Medical",
+      "kind": "door",
+      "wall_id": "West_Barracks_Medical_Div",
+      "axis": "X",
+      "center": [
+        -32.0,
+        4.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Crew Barracks <-> Medical Infirmary"
+    },
+    {
+      "name": "Door_Server_EastPipe_B",
+      "kind": "door",
+      "wall_id": "EastPipe_W_Wall",
+      "axis": "Y",
+      "center": [
+        22.0,
+        -0.1,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "East Pipeway <-> Server Archive"
+    },
+    {
+      "name": "Door_Contain_EastPipe_B",
+      "kind": "door",
+      "wall_id": "EastPipe_W_Wall",
+      "axis": "Y",
+      "center": [
+        22.0,
+        10.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "East Pipeway <-> Containment Bay"
+    },
+    {
+      "name": "Arch_EastPipe_NorthDecon",
+      "kind": "arch",
+      "wall_id": "EastPipe_W_Wall",
+      "axis": "Y",
+      "center": [
+        22.0,
+        20.0,
+        1.35
+      ],
+      "width": 2.8,
+      "z0": 0.0,
+      "z1": 2.7,
+      "note": "East Pipeway <-> North Decon Corridor"
+    },
+    {
+      "name": "Door_EastPipe_Sump_S",
+      "kind": "door",
+      "wall_id": "EastPipe_E_Sump_W",
+      "axis": "Y",
+      "center": [
+        27.0,
+        -12.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "East Pipeway <-> Deep Flooded Sump south catwalk"
+    },
+    {
+      "name": "Grate_EastPipe_Sump_S",
+      "kind": "grate_window",
+      "wall_id": "EastPipe_E_Sump_W",
+      "axis": "Y",
+      "center": [
+        27.0,
+        -6.0,
+        1.575
+      ],
+      "width": 3.2,
+      "z0": 0.85,
+      "z1": 2.3,
+      "note": "Barred steel grate window into Deep Flooded Pump Sump south"
+    },
+    {
+      "name": "Door_EastPipe_Sump_C",
+      "kind": "door",
+      "wall_id": "EastPipe_E_Sump_W",
+      "axis": "Y",
+      "center": [
+        27.0,
+        0.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "East Pipeway <-> Deep Flooded Sump center catwalk"
+    },
+    {
+      "name": "Grate_EastPipe_Sump_N",
+      "kind": "grate_window",
+      "wall_id": "EastPipe_E_Sump_W",
+      "axis": "Y",
+      "center": [
+        27.0,
+        7.0,
+        1.575
+      ],
+      "width": 3.2,
+      "z0": 0.85,
+      "z1": 2.3,
+      "note": "Barred steel grate window into Deep Flooded Pump Sump north"
+    },
+    {
+      "name": "Door_EastPipe_Sump_N",
+      "kind": "door",
+      "wall_id": "EastPipe_E_Sump_W",
+      "axis": "Y",
+      "center": [
+        27.0,
+        14.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "East Pipeway <-> Deep Flooded Sump north catwalk"
+    },
+    {
+      "name": "Door_Barracks_CargoDock",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        -32.0,
+        -18.0,
+        1.325
+      ],
+      "width": 2.4,
+      "z0": 0.0,
+      "z1": 2.65,
+      "note": "Crew Barracks <-> West Cargo Dock"
+    },
+    {
+      "name": "Door_WestSpine_CargoDock",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        -24.5,
+        -18.0,
+        1.325
+      ],
+      "width": 2.4,
+      "z0": 0.0,
+      "z1": 2.65,
+      "note": "West Transit Spine <-> West Cargo Dock"
+    },
+    {
+      "name": "Door_Lobby_CargoDock_B",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        -16.5,
+        -18.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Lift Lobby <-> West Cargo Dock"
+    },
+    {
+      "name": "Door_Security_SouthBunker_B",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        -8.0,
+        -18.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Security <-> South Archive Bunker"
+    },
+    {
+      "name": "Door_Atrium_SouthBunker_B",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        1.0,
+        -18.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Central Atrium <-> South Archive Bunker"
+    },
+    {
+      "name": "Door_Tunnel_Escape_B",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        16.8,
+        -18.0,
+        1.275
+      ],
+      "width": 2.0,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Flooded Tunnel <-> South Escape Conduit"
+    },
+    {
+      "name": "Door_EastPipe_Escape",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        24.5,
+        -18.0,
+        1.325
+      ],
+      "width": 2.4,
+      "z0": 0.0,
+      "z1": 2.65,
+      "note": "East Pipeway <-> South Escape Conduit"
+    },
+    {
+      "name": "Door_Sump_Escape",
+      "kind": "door",
+      "wall_id": "SouthWing_Ym18_Wall",
+      "axis": "X",
+      "center": [
+        32.0,
+        -18.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Deep Flooded Sump <-> South Escape Conduit"
+    },
+    {
+      "name": "Door_Cargo_Archive",
+      "kind": "door",
+      "wall_id": "South_Cargo_Archive_Div",
+      "axis": "Y",
+      "center": [
+        -12.0,
+        -23.5,
+        1.325
+      ],
+      "width": 2.4,
+      "z0": 0.0,
+      "z1": 2.65,
+      "note": "West Cargo Dock <-> South Archive Bunker"
+    },
+    {
+      "name": "Door_Archive_Escape",
+      "kind": "door",
+      "wall_id": "South_Archive_Escape_Div",
+      "axis": "Y",
+      "center": [
+        14.0,
+        -23.5,
+        1.325
+      ],
+      "width": 2.4,
+      "z0": 0.0,
+      "z1": 2.65,
+      "note": "South Archive Bunker <-> South Escape Conduit"
     }
   ],
   "acoustic_zones": [
@@ -638,7 +1813,7 @@
         -15.82,
         -9.18
       ],
-      "z": -0.04
+      "z": -0.02
     },
     {
       "name": "WaterZone_ContainmentLeak",
@@ -650,6 +1825,50 @@
         12.15
       ],
       "z": 0.015
+    },
+    {
+      "name": "WaterZone_DeepFloodedSump",
+      "surface": "Water",
+      "bounds_xy": [
+        27.18,
+        36.82,
+        -17.82,
+        21.82
+      ],
+      "z": -0.02
+    },
+    {
+      "name": "WaterZone_NorthDeconLeak",
+      "surface": "Water",
+      "bounds_xy": [
+        -11.0,
+        -6.0,
+        18.9,
+        21.1
+      ],
+      "z": 0.015
+    },
+    {
+      "name": "WaterZone_WestCargoPuddle",
+      "surface": "Water",
+      "bounds_xy": [
+        -33.5,
+        -27.5,
+        -26.5,
+        -22.5
+      ],
+      "z": 0.015
+    },
+    {
+      "name": "WaterZone_EastPipewayLeak",
+      "surface": "Water",
+      "bounds_xy": [
+        22.8,
+        26.2,
+        2.0,
+        7.5
+      ],
+      "z": 0.022
     },
     {
       "name": "GrateZone_Spine_S",
@@ -674,6 +1893,28 @@
       "z": 0.0
     },
     {
+      "name": "GrateZone_NorthDecon_S",
+      "surface": "Grate",
+      "bounds_xy": [
+        -21.5,
+        21.5,
+        18.45,
+        19.05
+      ],
+      "z": 0.0
+    },
+    {
+      "name": "GrateZone_NorthDecon_N",
+      "surface": "Grate",
+      "bounds_xy": [
+        -21.5,
+        21.5,
+        20.95,
+        21.55
+      ],
+      "z": 0.0
+    },
+    {
       "name": "GrateZone_TunnelCatwalk",
       "surface": "Grate",
       "bounds_xy": [
@@ -685,6 +1926,28 @@
       "z": 0.025
     },
     {
+      "name": "GrateZone_SumpCatwalk",
+      "surface": "Grate",
+      "bounds_xy": [
+        33.4,
+        35.0,
+        -16.0,
+        20.0
+      ],
+      "z": 0.025
+    },
+    {
+      "name": "GrateZone_EastPipewayWalk",
+      "surface": "Grate",
+      "bounds_xy": [
+        23.6,
+        25.4,
+        -17.6,
+        21.6
+      ],
+      "z": 0.014
+    },
+    {
       "name": "AnechoicChamber",
       "surface": "AcousticDamp",
       "bounds_xy": [
@@ -692,6 +1955,17 @@
         6.0,
         4.0,
         16.0
+      ],
+      "z": 0.0
+    },
+    {
+      "name": "NorthAcousticGallery",
+      "surface": "AcousticDamp",
+      "bounds_xy": [
+        -10.0,
+        10.0,
+        22.0,
+        29.0
       ],
       "z": 0.0
     }
@@ -792,6 +2066,38 @@
         0.0
       ],
       "note": "Flooded Tunnel east wall"
+    },
+    {
+      "name": "Anchor_Breaker_04",
+      "category": "breaker",
+      "blender_pos": [
+        26.5,
+        28.825,
+        1.35
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation north wall (Sector B)"
+    },
+    {
+      "name": "Anchor_Breaker_05",
+      "category": "breaker",
+      "blender_pos": [
+        36.825,
+        7.0,
+        1.35
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Deep Flooded Pump Sump east wall dry landing (Sector C2)"
     },
     {
       "name": "Anchor_Locker_01",
@@ -922,6 +2228,134 @@
       "note": "Server Archive south wall"
     },
     {
+      "name": "Anchor_Locker_09",
+      "category": "locker",
+      "blender_pos": [
+        -12.0,
+        21.45,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "North Decon Corridor north wall"
+    },
+    {
+      "name": "Anchor_Locker_10",
+      "category": "locker",
+      "blender_pos": [
+        -36.45,
+        25.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage west wall"
+    },
+    {
+      "name": "Anchor_Locker_11",
+      "category": "locker",
+      "blender_pos": [
+        12.5,
+        28.45,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation north wall"
+    },
+    {
+      "name": "Anchor_Locker_12",
+      "category": "locker",
+      "blender_pos": [
+        -36.45,
+        12.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Medical Infirmary west wall"
+    },
+    {
+      "name": "Anchor_Locker_13",
+      "category": "locker",
+      "blender_pos": [
+        -36.45,
+        -6.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Crew Barracks locker row"
+    },
+    {
+      "name": "Anchor_Locker_14",
+      "category": "locker",
+      "blender_pos": [
+        -36.45,
+        -21.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Cargo Dock west wall"
+    },
+    {
+      "name": "Anchor_Locker_15",
+      "category": "locker",
+      "blender_pos": [
+        -3.5,
+        -28.45,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive Bunker south wall"
+    },
+    {
+      "name": "Anchor_Locker_16",
+      "category": "locker",
+      "blender_pos": [
+        22.5,
+        -28.45,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Escape Conduit south wall"
+    },
+    {
       "name": "Anchor_Waypoint_01",
       "category": "waypoint",
       "blender_pos": [
@@ -935,14 +2369,14 @@
         1.0,
         0.0
       ],
-      "note": "Lift Lobby north"
+      "note": "Room 1: Lift Lobby"
     },
     {
       "name": "Anchor_Waypoint_02",
       "category": "waypoint",
       "blender_pos": [
         -15.5,
-        -2.5,
+        -2.0,
         0.0
       ],
       "rot_z_deg": 90.0,
@@ -951,14 +2385,14 @@
         -0.0,
         0.0
       ],
-      "note": "West Access Hall"
+      "note": "Room 2: West Access Hall"
     },
     {
       "name": "Anchor_Waypoint_03",
       "category": "waypoint",
       "blender_pos": [
         -8.0,
-        -8.0,
+        -8.5,
         0.0
       ],
       "rot_z_deg": 0.0,
@@ -967,7 +2401,7 @@
         -1.0,
         0.0
       ],
-      "note": "Security Checkpoint north"
+      "note": "Room 3: Security Checkpoint"
     },
     {
       "name": "Anchor_Waypoint_04",
@@ -983,7 +2417,7 @@
         1.0,
         0.0
       ],
-      "note": "Central Atrium center"
+      "note": "Room 4: Central Atrium"
     },
     {
       "name": "Anchor_Waypoint_05",
@@ -999,7 +2433,7 @@
         -0.0,
         0.0
       ],
-      "note": "Main Spine west"
+      "note": "Room 5: Main Spine west"
     },
     {
       "name": "Anchor_Waypoint_06",
@@ -1015,7 +2449,7 @@
         -0.0,
         0.0
       ],
-      "note": "Main Spine center"
+      "note": "Room 5: Main Spine center"
     },
     {
       "name": "Anchor_Waypoint_07",
@@ -1031,7 +2465,7 @@
         -0.0,
         0.0
       ],
-      "note": "Main Spine east"
+      "note": "Room 5: Main Spine east"
     },
     {
       "name": "Anchor_Waypoint_08",
@@ -1047,7 +2481,7 @@
         -1.0,
         0.0
       ],
-      "note": "Generator Room north"
+      "note": "Room 6: Generator Room"
     },
     {
       "name": "Anchor_Waypoint_09",
@@ -1063,7 +2497,7 @@
         -0.0,
         0.0
       ],
-      "note": "Anechoic Lab south-center"
+      "note": "Room 7: Anechoic Lab"
     },
     {
       "name": "Anchor_Waypoint_10",
@@ -1079,7 +2513,7 @@
         -1.0,
         0.0
       ],
-      "note": "Containment Bay center"
+      "note": "Room 8: Containment Bay"
     },
     {
       "name": "Anchor_Waypoint_11",
@@ -1095,7 +2529,7 @@
         1.0,
         0.0
       ],
-      "note": "Server Archive west aisle"
+      "note": "Room 9: Server Archive"
     },
     {
       "name": "Anchor_Waypoint_12",
@@ -1111,7 +2545,263 @@
         -0.0,
         0.0
       ],
-      "note": "Flooded Tunnel catwalk"
+      "note": "Room 10: Flooded Tunnel catwalk"
+    },
+    {
+      "name": "Anchor_Waypoint_13",
+      "category": "waypoint",
+      "blender_pos": [
+        -16.0,
+        20.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 11: North Decon Corridor west"
+    },
+    {
+      "name": "Anchor_Waypoint_14",
+      "category": "waypoint",
+      "blender_pos": [
+        0.0,
+        20.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 11: North Decon Corridor center"
+    },
+    {
+      "name": "Anchor_Waypoint_15",
+      "category": "waypoint",
+      "blender_pos": [
+        15.5,
+        20.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 11: North Decon Corridor east"
+    },
+    {
+      "name": "Anchor_Waypoint_16",
+      "category": "waypoint",
+      "blender_pos": [
+        -24.0,
+        24.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 12: Cryo Cold Storage"
+    },
+    {
+      "name": "Anchor_Waypoint_17",
+      "category": "waypoint",
+      "blender_pos": [
+        22.0,
+        25.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 13: Auxiliary Substation"
+    },
+    {
+      "name": "Anchor_Waypoint_18",
+      "category": "waypoint",
+      "blender_pos": [
+        0.0,
+        23.8,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Room 14: North Acoustic Gallery"
+    },
+    {
+      "name": "Anchor_Waypoint_19",
+      "category": "waypoint",
+      "blender_pos": [
+        -24.5,
+        -10.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Room 15: West Transit Spine south"
+    },
+    {
+      "name": "Anchor_Waypoint_20",
+      "category": "waypoint",
+      "blender_pos": [
+        -24.5,
+        10.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Room 15: West Transit Spine north"
+    },
+    {
+      "name": "Anchor_Waypoint_21",
+      "category": "waypoint",
+      "blender_pos": [
+        -31.0,
+        13.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 16: Medical Infirmary"
+    },
+    {
+      "name": "Anchor_Waypoint_22",
+      "category": "waypoint",
+      "blender_pos": [
+        -30.5,
+        -7.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 17: Crew Barracks"
+    },
+    {
+      "name": "Anchor_Waypoint_23",
+      "category": "waypoint",
+      "blender_pos": [
+        -24.5,
+        -26.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 18: West Cargo Receiving Dock"
+    },
+    {
+      "name": "Anchor_Waypoint_24",
+      "category": "waypoint",
+      "blender_pos": [
+        24.5,
+        -6.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Room 19: East High-Voltage Pipeway south"
+    },
+    {
+      "name": "Anchor_Waypoint_25",
+      "category": "waypoint",
+      "blender_pos": [
+        24.5,
+        12.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Room 19: East High-Voltage Pipeway north"
+    },
+    {
+      "name": "Anchor_Waypoint_26",
+      "category": "waypoint",
+      "blender_pos": [
+        34.2,
+        1.5,
+        0.025
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Room 20: Deep Flooded Pump Sump catwalk"
+    },
+    {
+      "name": "Anchor_Waypoint_27",
+      "category": "waypoint",
+      "blender_pos": [
+        1.0,
+        -21.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 21: South Archive & Comms Bunker"
+    },
+    {
+      "name": "Anchor_Waypoint_28",
+      "category": "waypoint",
+      "blender_pos": [
+        24.5,
+        -26.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Room 22: South Emergency Escape Conduit"
     },
     {
       "name": "Anchor_WaterZone_01",
@@ -1178,6 +2868,182 @@
       "note": "Containment cryo leak"
     },
     {
+      "name": "Anchor_WaterZone_05",
+      "category": "water_zone",
+      "blender_pos": [
+        32.0,
+        2.0,
+        -0.04
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Deep Flooded Pump Sump"
+    },
+    {
+      "name": "Anchor_WaterZone_06",
+      "category": "water_zone",
+      "blender_pos": [
+        -8.5,
+        20.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "North Decon Corridor coolant leak"
+    },
+    {
+      "name": "Anchor_WaterZone_07",
+      "category": "water_zone",
+      "blender_pos": [
+        -30.5,
+        -24.5,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock rainwater puddle"
+    },
+    {
+      "name": "Anchor_WaterZone_08",
+      "category": "water_zone",
+      "blender_pos": [
+        24.5,
+        4.75,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "East Pipeway steam leak"
+    },
+    {
+      "name": "Anchor_Cutscene_PodBreach",
+      "category": "cutscene",
+      "blender_pos": [
+        14.0,
+        7.2,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Containment Bay dramatic shot facing broken containment pod"
+    },
+    {
+      "name": "Anchor_Cutscene_CorridorSighting",
+      "category": "cutscene",
+      "blender_pos": [
+        -20.0,
+        20.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Long 44m North Decontamination Airlock Corridor sightline east"
+    },
+    {
+      "name": "Anchor_StoryLog_01",
+      "category": "story_log",
+      "blender_pos": [
+        -7.2,
+        -10.8,
+        0.85
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Security Checkpoint log on security desk"
+    },
+    {
+      "name": "Anchor_StoryLog_02",
+      "category": "story_log",
+      "blender_pos": [
+        -6.2,
+        14.6,
+        0.85
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Anechoic Lab log on NW lab bench"
+    },
+    {
+      "name": "Anchor_StoryLog_03",
+      "category": "story_log",
+      "blender_pos": [
+        10.5,
+        9.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Containment Bay breach report near shattered pod"
+    },
+    {
+      "name": "Anchor_StoryLog_04",
+      "category": "story_log",
+      "blender_pos": [
+        -28.5,
+        27.5,
+        0.85
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage autopsy log on cold bench"
+    },
+    {
+      "name": "Anchor_StoryLog_05",
+      "category": "story_log",
+      "blender_pos": [
+        -34.8,
+        14.5,
+        0.85
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Medical Infirmary patient note on bench"
+    },
+    {
       "name": "Anchor_Prop_DieselGenerator_01",
       "category": "prop",
       "blender_pos": [
@@ -1194,6 +3060,22 @@
       "note": "Generator Room"
     },
     {
+      "name": "Anchor_Prop_DieselGenerator_02",
+      "category": "prop",
+      "blender_pos": [
+        21.0,
+        25.2,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation backup diesel"
+    },
+    {
       "name": "Anchor_Prop_SecurityDesk_01",
       "category": "prop",
       "blender_pos": [
@@ -1207,7 +3089,55 @@
         1.0,
         0.0
       ],
-      "note": "Security Checkpoint facing Spine window"
+      "note": "Security Checkpoint"
+    },
+    {
+      "name": "Anchor_Prop_SecurityDesk_02",
+      "category": "prop",
+      "blender_pos": [
+        -5.5,
+        24.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "North Acoustic Gallery observation desk"
+    },
+    {
+      "name": "Anchor_Prop_SecurityDesk_03",
+      "category": "prop",
+      "blender_pos": [
+        -31.0,
+        19.5,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Medical Infirmary reception desk"
+    },
+    {
+      "name": "Anchor_Prop_SecurityDesk_04",
+      "category": "prop",
+      "blender_pos": [
+        5.5,
+        -24.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive comms terminal desk"
     },
     {
       "name": "Anchor_Prop_AnechoicDish_01",
@@ -1224,6 +3154,38 @@
         0.0
       ],
       "note": "Anechoic Lab aimed at Containment"
+    },
+    {
+      "name": "Anchor_Prop_AnechoicDish_02",
+      "category": "prop",
+      "blender_pos": [
+        0.0,
+        25.5,
+        0.025
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "North Acoustic Gallery central array"
+    },
+    {
+      "name": "Anchor_Prop_HandheldSonar_01",
+      "category": "prop",
+      "blender_pos": [
+        -8.4,
+        -10.8,
+        0.85
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Security Desk sonar pickup"
     },
     {
       "name": "Anchor_Prop_ContainmentPod_01",
@@ -1274,6 +3236,70 @@
       "note": "Containment Bay intact pod 3"
     },
     {
+      "name": "Anchor_Prop_ContainmentPod_04",
+      "category": "prop",
+      "blender_pos": [
+        -19.6,
+        26.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage pod 1"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_05",
+      "category": "prop",
+      "blender_pos": [
+        -16.8,
+        26.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage pod 2"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_06",
+      "category": "prop",
+      "blender_pos": [
+        -14.0,
+        26.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage pod 3"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_07",
+      "category": "prop",
+      "blender_pos": [
+        -11.6,
+        26.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage pod 4"
+    },
+    {
       "name": "Anchor_Prop_ContainmentPod_Broken_01",
       "category": "prop",
       "blender_pos": [
@@ -1288,6 +3314,22 @@
         0.0
       ],
       "note": "Containment Bay shattered monster pod"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_Broken_02",
+      "category": "prop",
+      "blender_pos": [
+        -23.2,
+        26.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage breached morgue pod"
     },
     {
       "name": "Anchor_Prop_ServerRack_01",
@@ -1386,6 +3428,166 @@
       "note": "Server Archive row B"
     },
     {
+      "name": "Anchor_Prop_ServerRack_07",
+      "category": "prop",
+      "blender_pos": [
+        -9.5,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row A1"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_08",
+      "category": "prop",
+      "blender_pos": [
+        -7.9,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row A2"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_09",
+      "category": "prop",
+      "blender_pos": [
+        -4.2,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row B1"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_10",
+      "category": "prop",
+      "blender_pos": [
+        -2.6,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row B2"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_11",
+      "category": "prop",
+      "blender_pos": [
+        -1.0,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row B3"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_12",
+      "category": "prop",
+      "blender_pos": [
+        3.2,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row C1"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_13",
+      "category": "prop",
+      "blender_pos": [
+        4.8,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row C2"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_14",
+      "category": "prop",
+      "blender_pos": [
+        6.4,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row C3"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_15",
+      "category": "prop",
+      "blender_pos": [
+        10.8,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row D1"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_16",
+      "category": "prop",
+      "blender_pos": [
+        12.4,
+        -26.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Archive row D2"
+    },
+    {
       "name": "Anchor_Prop_LabBench_01",
       "category": "prop",
       "blender_pos": [
@@ -1399,7 +3601,7 @@
         -1.0,
         0.0
       ],
-      "note": "Anechoic Lab north-west bench"
+      "note": "Anechoic Lab NW"
     },
     {
       "name": "Anchor_Prop_LabBench_02",
@@ -1415,7 +3617,7 @@
         -1.0,
         0.0
       ],
-      "note": "Anechoic Lab north-center bench"
+      "note": "Anechoic Lab N-center"
     },
     {
       "name": "Anchor_Prop_LabBench_03",
@@ -1431,7 +3633,119 @@
         1.0,
         0.0
       ],
-      "note": "Anechoic Lab south-east bench"
+      "note": "Anechoic Lab SE"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_04",
+      "category": "prop",
+      "blender_pos": [
+        -28.5,
+        27.5,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage autopsy bench 1"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_05",
+      "category": "prop",
+      "blender_pos": [
+        -32.2,
+        27.5,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage autopsy bench 2"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_06",
+      "category": "prop",
+      "blender_pos": [
+        -34.8,
+        23.2,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage prep bench"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_07",
+      "category": "prop",
+      "blender_pos": [
+        -35.2,
+        14.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Medical Infirmary exam table 1"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_08",
+      "category": "prop",
+      "blender_pos": [
+        -35.2,
+        10.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Medical Infirmary exam table 2"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_09",
+      "category": "prop",
+      "blender_pos": [
+        -35.2,
+        6.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Medical Infirmary autopsy bench"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_10",
+      "category": "prop",
+      "blender_pos": [
+        -29.2,
+        11.2,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Medical Infirmary instrument bench"
     },
     {
       "name": "Anchor_Prop_BoilerTank_01",
@@ -1466,10 +3780,74 @@
       "note": "Flooded Tunnel boiler 2"
     },
     {
+      "name": "Anchor_Prop_BoilerTank_03",
+      "category": "prop",
+      "blender_pos": [
+        29.8,
+        -8.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Deep Flooded Sump pump boiler 1"
+    },
+    {
+      "name": "Anchor_Prop_BoilerTank_04",
+      "category": "prop",
+      "blender_pos": [
+        29.8,
+        -4.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Deep Flooded Sump pump boiler 2"
+    },
+    {
+      "name": "Anchor_Prop_BoilerTank_05",
+      "category": "prop",
+      "blender_pos": [
+        29.8,
+        5.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Deep Flooded Sump pump boiler 3"
+    },
+    {
+      "name": "Anchor_Prop_BoilerTank_06",
+      "category": "prop",
+      "blender_pos": [
+        29.8,
+        9.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Deep Flooded Sump pump boiler 4"
+    },
+    {
       "name": "Anchor_Prop_SupplyCrate_01",
       "category": "prop",
       "blender_pos": [
-        -17.5,
+        -18.6,
         -14.8,
         0.0
       ],
@@ -1479,7 +3857,7 @@
         1.0,
         0.0
       ],
-      "note": "Lift Lobby corner"
+      "note": "Lift Lobby SW corner"
     },
     {
       "name": "Anchor_Prop_SupplyCrate_02",
@@ -1533,8 +3911,8 @@
       "name": "Anchor_Prop_SupplyCrate_05",
       "category": "prop",
       "blender_pos": [
-        -18.4,
-        4.2,
+        -18.6,
+        3.3,
         0.0
       ],
       "rot_z_deg": 90.0,
@@ -1592,6 +3970,294 @@
         0.0
       ],
       "note": "Server Archive NW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_09",
+      "category": "prop",
+      "blender_pos": [
+        -34.8,
+        -26.8,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Cargo Dock SW stack 1"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_10",
+      "category": "prop",
+      "blender_pos": [
+        -33.5,
+        -26.8,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Cargo Dock SW stack 2"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_11",
+      "category": "prop",
+      "blender_pos": [
+        -29.2,
+        -21.2,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock N stack 1"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_12",
+      "category": "prop",
+      "blender_pos": [
+        -27.8,
+        -21.2,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock N stack 2"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_13",
+      "category": "prop",
+      "blender_pos": [
+        -21.0,
+        -26.8,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock SE stack"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_14",
+      "category": "prop",
+      "blender_pos": [
+        -14.2,
+        -26.8,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock east stack"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_15",
+      "category": "prop",
+      "blender_pos": [
+        -35.4,
+        -15.6,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Crew Barracks SW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_16",
+      "category": "prop",
+      "blender_pos": [
+        -35.4,
+        -14.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Crew Barracks SW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_17",
+      "category": "prop",
+      "blender_pos": [
+        -35.4,
+        1.8,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Crew Barracks NW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_18",
+      "category": "prop",
+      "blender_pos": [
+        -28.8,
+        -9.8,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Crew Barracks footlocker crate"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_19",
+      "category": "prop",
+      "blender_pos": [
+        -28.8,
+        -4.5,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Crew Barracks footlocker crate"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_20",
+      "category": "prop",
+      "blender_pos": [
+        -17.5,
+        23.2,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage supply"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_21",
+      "category": "prop",
+      "blender_pos": [
+        13.2,
+        23.2,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation SW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_22",
+      "category": "prop",
+      "blender_pos": [
+        34.8,
+        26.8,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation NE"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_23",
+      "category": "prop",
+      "blender_pos": [
+        16.8,
+        -26.8,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Escape Conduit SW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_24",
+      "category": "prop",
+      "blender_pos": [
+        29.5,
+        -26.8,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "South Escape Conduit SE"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_25",
+      "category": "prop",
+      "blender_pos": [
+        35.2,
+        -21.2,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "South Escape Conduit NE"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_26",
+      "category": "prop",
+      "blender_pos": [
+        7.2,
+        27.5,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "North Acoustic Gallery NE"
     },
     {
       "name": "Anchor_Prop_SteelBarrel_01",
@@ -1710,7 +4376,7 @@
       "category": "prop",
       "blender_pos": [
         18.9,
-        10.2,
+        14.8,
         0.0
       ],
       "rot_z_deg": -90.0,
@@ -1719,7 +4385,327 @@
         0.0,
         0.0
       ],
-      "note": "Containment east wall"
+      "note": "Containment NE corner"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_09",
+      "category": "prop",
+      "blender_pos": [
+        -35.8,
+        -24.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Cargo Dock barrels"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_10",
+      "category": "prop",
+      "blender_pos": [
+        -35.8,
+        -23.4,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Cargo Dock barrels"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_11",
+      "category": "prop",
+      "blender_pos": [
+        -22.6,
+        -21.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock NE"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_12",
+      "category": "prop",
+      "blender_pos": [
+        -21.8,
+        -21.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock NE"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_13",
+      "category": "prop",
+      "blender_pos": [
+        22.9,
+        -15.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "East Pipeway S"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_14",
+      "category": "prop",
+      "blender_pos": [
+        22.9,
+        -14.7,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "East Pipeway S"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_15",
+      "category": "prop",
+      "blender_pos": [
+        26.1,
+        -3.2,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "East Pipeway mid"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_16",
+      "category": "prop",
+      "blender_pos": [
+        26.1,
+        -2.4,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "East Pipeway mid"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_17",
+      "category": "prop",
+      "blender_pos": [
+        22.9,
+        14.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "East Pipeway N"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_18",
+      "category": "prop",
+      "blender_pos": [
+        22.9,
+        15.3,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "East Pipeway N"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_19",
+      "category": "prop",
+      "blender_pos": [
+        28.4,
+        -15.6,
+        -0.22
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Deep Sump SW submerged"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_20",
+      "category": "prop",
+      "blender_pos": [
+        28.4,
+        -14.8,
+        -0.22
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Deep Sump SW submerged"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_21",
+      "category": "prop",
+      "blender_pos": [
+        35.8,
+        -14.5,
+        -0.22
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Deep Sump SE submerged"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_22",
+      "category": "prop",
+      "blender_pos": [
+        35.8,
+        18.2,
+        -0.22
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Deep Sump NE submerged"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_23",
+      "category": "prop",
+      "blender_pos": [
+        29.2,
+        27.4,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation N"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_24",
+      "category": "prop",
+      "blender_pos": [
+        30.0,
+        27.4,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation N"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_25",
+      "category": "prop",
+      "blender_pos": [
+        35.4,
+        23.4,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Auxiliary Substation SE"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_26",
+      "category": "prop",
+      "blender_pos": [
+        18.8,
+        -20.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "South Escape Conduit N"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_27",
+      "category": "prop",
+      "blender_pos": [
+        35.2,
+        -26.8,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "South Escape Conduit SE"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_28",
+      "category": "prop",
+      "blender_pos": [
+        -13.5,
+        19.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "North Decon west maintenance"
     },
     {
       "name": "Anchor_Prop_EmergencyLight_01",
@@ -1944,12 +4930,334 @@
         0.0
       ],
       "note": "Flooded Tunnel shortcut"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_15",
+      "category": "prop",
+      "blender_pos": [
+        -16.0,
+        18.175,
+        2.82
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "North Decon Gen doorway"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_16",
+      "category": "prop",
+      "blender_pos": [
+        -2.0,
+        18.175,
+        2.82
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "North Decon Anechoic doorway"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_17",
+      "category": "prop",
+      "blender_pos": [
+        14.0,
+        18.175,
+        2.82
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "North Decon Containment doorway"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_18",
+      "category": "prop",
+      "blender_pos": [
+        0.0,
+        21.825,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "North Decon Gallery doorway"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_19",
+      "category": "prop",
+      "blender_pos": [
+        -24.5,
+        28.825,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Cryo Cold Storage north"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_20",
+      "category": "prop",
+      "blender_pos": [
+        26.5,
+        28.825,
+        2.75
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Above Breaker #4"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_21",
+      "category": "prop",
+      "blender_pos": [
+        10.175,
+        25.5,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Substation west entry"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_22",
+      "category": "prop",
+      "blender_pos": [
+        -26.825,
+        -2.0,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Transit Spine mid"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_23",
+      "category": "prop",
+      "blender_pos": [
+        -26.825,
+        13.5,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Transit Spine medical window"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_24",
+      "category": "prop",
+      "blender_pos": [
+        -36.825,
+        13.5,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Medical Infirmary west"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_25",
+      "category": "prop",
+      "blender_pos": [
+        -36.825,
+        -8.0,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Crew Barracks west"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_26",
+      "category": "prop",
+      "blender_pos": [
+        -24.5,
+        -28.825,
+        2.82
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "West Cargo Dock south"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_27",
+      "category": "prop",
+      "blender_pos": [
+        22.175,
+        -0.1,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "East Pipeway Server entry"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_28",
+      "category": "prop",
+      "blender_pos": [
+        22.175,
+        10.0,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "East Pipeway Containment entry"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_29",
+      "category": "prop",
+      "blender_pos": [
+        26.825,
+        0.0,
+        2.82
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "East Pipeway Sump center door"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_30",
+      "category": "prop",
+      "blender_pos": [
+        36.825,
+        7.0,
+        2.75
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Above Breaker #5"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_31",
+      "category": "prop",
+      "blender_pos": [
+        36.825,
+        -12.0,
+        2.82
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Deep Sump SE wall"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_32",
+      "category": "prop",
+      "blender_pos": [
+        1.0,
+        -18.175,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "South Archive Atrium entry"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_33",
+      "category": "prop",
+      "blender_pos": [
+        16.8,
+        -18.175,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "South Escape Tunnel entry"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_34",
+      "category": "prop",
+      "blender_pos": [
+        32.0,
+        -18.175,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "South Escape Sump entry"
     }
   ],
   "prop_anchor_summary": [
     "Anchor_Breaker_01",
     "Anchor_Breaker_02",
     "Anchor_Breaker_03",
+    "Anchor_Breaker_04",
+    "Anchor_Breaker_05",
     "Anchor_Elevator",
     "Anchor_Locker_01",
     "Anchor_Locker_02",
@@ -1959,14 +5267,33 @@
     "Anchor_Locker_06",
     "Anchor_Locker_07",
     "Anchor_Locker_08",
+    "Anchor_Locker_09",
+    "Anchor_Locker_10",
+    "Anchor_Locker_11",
+    "Anchor_Locker_12",
+    "Anchor_Locker_13",
+    "Anchor_Locker_14",
+    "Anchor_Locker_15",
+    "Anchor_Locker_16",
     "Anchor_Prop_AnechoicDish_01",
+    "Anchor_Prop_AnechoicDish_02",
     "Anchor_Prop_BoilerTank_01",
     "Anchor_Prop_BoilerTank_02",
+    "Anchor_Prop_BoilerTank_03",
+    "Anchor_Prop_BoilerTank_04",
+    "Anchor_Prop_BoilerTank_05",
+    "Anchor_Prop_BoilerTank_06",
     "Anchor_Prop_ContainmentPod_01",
     "Anchor_Prop_ContainmentPod_02",
     "Anchor_Prop_ContainmentPod_03",
+    "Anchor_Prop_ContainmentPod_04",
+    "Anchor_Prop_ContainmentPod_05",
+    "Anchor_Prop_ContainmentPod_06",
+    "Anchor_Prop_ContainmentPod_07",
     "Anchor_Prop_ContainmentPod_Broken_01",
+    "Anchor_Prop_ContainmentPod_Broken_02",
     "Anchor_Prop_DieselGenerator_01",
+    "Anchor_Prop_DieselGenerator_02",
     "Anchor_Prop_EmergencyLight_01",
     "Anchor_Prop_EmergencyLight_02",
     "Anchor_Prop_EmergencyLight_03",
@@ -1981,16 +5308,57 @@
     "Anchor_Prop_EmergencyLight_12",
     "Anchor_Prop_EmergencyLight_13",
     "Anchor_Prop_EmergencyLight_14",
+    "Anchor_Prop_EmergencyLight_15",
+    "Anchor_Prop_EmergencyLight_16",
+    "Anchor_Prop_EmergencyLight_17",
+    "Anchor_Prop_EmergencyLight_18",
+    "Anchor_Prop_EmergencyLight_19",
+    "Anchor_Prop_EmergencyLight_20",
+    "Anchor_Prop_EmergencyLight_21",
+    "Anchor_Prop_EmergencyLight_22",
+    "Anchor_Prop_EmergencyLight_23",
+    "Anchor_Prop_EmergencyLight_24",
+    "Anchor_Prop_EmergencyLight_25",
+    "Anchor_Prop_EmergencyLight_26",
+    "Anchor_Prop_EmergencyLight_27",
+    "Anchor_Prop_EmergencyLight_28",
+    "Anchor_Prop_EmergencyLight_29",
+    "Anchor_Prop_EmergencyLight_30",
+    "Anchor_Prop_EmergencyLight_31",
+    "Anchor_Prop_EmergencyLight_32",
+    "Anchor_Prop_EmergencyLight_33",
+    "Anchor_Prop_EmergencyLight_34",
+    "Anchor_Prop_HandheldSonar_01",
     "Anchor_Prop_LabBench_01",
     "Anchor_Prop_LabBench_02",
     "Anchor_Prop_LabBench_03",
+    "Anchor_Prop_LabBench_04",
+    "Anchor_Prop_LabBench_05",
+    "Anchor_Prop_LabBench_06",
+    "Anchor_Prop_LabBench_07",
+    "Anchor_Prop_LabBench_08",
+    "Anchor_Prop_LabBench_09",
+    "Anchor_Prop_LabBench_10",
     "Anchor_Prop_SecurityDesk_01",
+    "Anchor_Prop_SecurityDesk_02",
+    "Anchor_Prop_SecurityDesk_03",
+    "Anchor_Prop_SecurityDesk_04",
     "Anchor_Prop_ServerRack_01",
     "Anchor_Prop_ServerRack_02",
     "Anchor_Prop_ServerRack_03",
     "Anchor_Prop_ServerRack_04",
     "Anchor_Prop_ServerRack_05",
     "Anchor_Prop_ServerRack_06",
+    "Anchor_Prop_ServerRack_07",
+    "Anchor_Prop_ServerRack_08",
+    "Anchor_Prop_ServerRack_09",
+    "Anchor_Prop_ServerRack_10",
+    "Anchor_Prop_ServerRack_11",
+    "Anchor_Prop_ServerRack_12",
+    "Anchor_Prop_ServerRack_13",
+    "Anchor_Prop_ServerRack_14",
+    "Anchor_Prop_ServerRack_15",
+    "Anchor_Prop_ServerRack_16",
     "Anchor_Prop_SteelBarrel_01",
     "Anchor_Prop_SteelBarrel_02",
     "Anchor_Prop_SteelBarrel_03",
@@ -1999,6 +5367,26 @@
     "Anchor_Prop_SteelBarrel_06",
     "Anchor_Prop_SteelBarrel_07",
     "Anchor_Prop_SteelBarrel_08",
+    "Anchor_Prop_SteelBarrel_09",
+    "Anchor_Prop_SteelBarrel_10",
+    "Anchor_Prop_SteelBarrel_11",
+    "Anchor_Prop_SteelBarrel_12",
+    "Anchor_Prop_SteelBarrel_13",
+    "Anchor_Prop_SteelBarrel_14",
+    "Anchor_Prop_SteelBarrel_15",
+    "Anchor_Prop_SteelBarrel_16",
+    "Anchor_Prop_SteelBarrel_17",
+    "Anchor_Prop_SteelBarrel_18",
+    "Anchor_Prop_SteelBarrel_19",
+    "Anchor_Prop_SteelBarrel_20",
+    "Anchor_Prop_SteelBarrel_21",
+    "Anchor_Prop_SteelBarrel_22",
+    "Anchor_Prop_SteelBarrel_23",
+    "Anchor_Prop_SteelBarrel_24",
+    "Anchor_Prop_SteelBarrel_25",
+    "Anchor_Prop_SteelBarrel_26",
+    "Anchor_Prop_SteelBarrel_27",
+    "Anchor_Prop_SteelBarrel_28",
     "Anchor_Prop_SupplyCrate_01",
     "Anchor_Prop_SupplyCrate_02",
     "Anchor_Prop_SupplyCrate_03",
@@ -2006,6 +5394,24 @@
     "Anchor_Prop_SupplyCrate_05",
     "Anchor_Prop_SupplyCrate_06",
     "Anchor_Prop_SupplyCrate_07",
-    "Anchor_Prop_SupplyCrate_08"
+    "Anchor_Prop_SupplyCrate_08",
+    "Anchor_Prop_SupplyCrate_09",
+    "Anchor_Prop_SupplyCrate_10",
+    "Anchor_Prop_SupplyCrate_11",
+    "Anchor_Prop_SupplyCrate_12",
+    "Anchor_Prop_SupplyCrate_13",
+    "Anchor_Prop_SupplyCrate_14",
+    "Anchor_Prop_SupplyCrate_15",
+    "Anchor_Prop_SupplyCrate_16",
+    "Anchor_Prop_SupplyCrate_17",
+    "Anchor_Prop_SupplyCrate_18",
+    "Anchor_Prop_SupplyCrate_19",
+    "Anchor_Prop_SupplyCrate_20",
+    "Anchor_Prop_SupplyCrate_21",
+    "Anchor_Prop_SupplyCrate_22",
+    "Anchor_Prop_SupplyCrate_23",
+    "Anchor_Prop_SupplyCrate_24",
+    "Anchor_Prop_SupplyCrate_25",
+    "Anchor_Prop_SupplyCrate_26"
   ]
 }

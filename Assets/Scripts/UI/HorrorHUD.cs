@@ -36,6 +36,10 @@ namespace EchoOfFloor
         private GameObject _stateOverlayPanel;
         private GameObject _hidingVignette;
         private Image _dangerVignette;
+        private Image _fadeOverlay;
+        private RectTransform _letterboxTop;
+        private RectTransform _letterboxBottom;
+        private GameObject _reticleDot;
         private float _subtitleTargetAlpha;
         private bool _subscribedStory;
 
@@ -67,7 +71,7 @@ namespace EchoOfFloor
             SetupAmbientDrone();
             RefreshObjective(
                 GameManager.Instance != null ? GameManager.Instance.BreakersActive : 0,
-                GameManager.Instance != null ? GameManager.Instance.BreakersRequired : 3
+                GameManager.Instance != null ? GameManager.Instance.BreakersRequired : 5
             );
 
             if (GameManager.Instance != null)
@@ -172,6 +176,24 @@ namespace EchoOfFloor
             {
                 if (!Mathf.Approximately(_subtitleGroup.alpha, _subtitleTargetAlpha))
                     _subtitleGroup.alpha = Mathf.MoveTowards(_subtitleGroup.alpha, _subtitleTargetAlpha, Time.unscaledDeltaTime * 3.8f);
+            }
+
+            if (CutsceneDirector.Instance != null)
+            {
+                float lb = Mathf.Clamp01(CutsceneDirector.Instance.Letterbox01);
+                if (_letterboxTop != null)
+                    _letterboxTop.anchorMin = new Vector2(0f, Mathf.Lerp(1f, 0.87f, lb));
+                if (_letterboxBottom != null)
+                    _letterboxBottom.anchorMax = new Vector2(1f, Mathf.Lerp(0f, 0.13f, lb));
+
+                if (_fadeOverlay != null)
+                {
+                    float fade = Mathf.Clamp01(CutsceneDirector.Instance.FadeAlpha01);
+                    _fadeOverlay.color = new Color(0f, 0f, 0f, fade);
+                }
+
+                if (_reticleDot != null)
+                    _reticleDot.SetActive(!CutsceneDirector.Instance.IsInCutscene && !_lastHiding);
             }
         }
 
@@ -340,7 +362,7 @@ namespace EchoOfFloor
             _hidingVignette.SetActive(false);
 
             // Minimal center crosshair dot
-            CreatePanel(root, "ReticleDot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-2.5f, -2.5f), new Vector2(2.5f, 2.5f), new Color(0.75f, 0.95f, 1f, 0.65f));
+            _reticleDot = CreatePanel(root, "ReticleDot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-2.5f, -2.5f), new Vector2(2.5f, 2.5f), new Color(0.75f, 0.95f, 1f, 0.65f)).gameObject;
 
             // Interaction prompt
             _promptText = CreateText(root, "PromptText", "", 24, TextAnchor.MiddleCenter,
@@ -349,10 +371,10 @@ namespace EchoOfFloor
             _promptText.enabled = false;
 
             // Top-left objective counter + audio logs counter
-            _objectiveText = CreateText(root, "ObjectiveText", "РУБИЛЬНИКИ: 0 / 3", 24, TextAnchor.UpperLeft,
+            _objectiveText = CreateText(root, "ObjectiveText", "РУБИЛЬНИКИ: 0 / 5", 24, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(42f, -80f), new Vector2(620f, -34f),
                 new Color(0.84f, 0.93f, 0.98f, 0.92f));
-            _logsText = CreateText(root, "LogsText", "ДНЕВНИКИ: 0 / 3", 18, TextAnchor.UpperLeft,
+            _logsText = CreateText(root, "LogsText", "ДНЕВНИКИ: 0 / 5", 18, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(42f, -110f), new Vector2(480f, -76f),
                 new Color(0.76f, 0.84f, 0.90f, 0.80f));
 
@@ -419,6 +441,16 @@ namespace EchoOfFloor
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-420f, -72f), new Vector2(420f, -20f),
                 new Color(0.84f, 0.90f, 0.94f, 0.85f));
             _stateOverlayPanel.SetActive(false);
+
+            // Cinematic cutscene letterbox bars & black fade overlay (rendered above HUD, below Pause/End state)
+            _letterboxTop = CreatePanel(root, "LetterboxTop", new Vector2(0f, 1f), Vector2.one, Vector2.zero, Vector2.zero, Color.black).rectTransform;
+            _letterboxBottom = CreatePanel(root, "LetterboxBottom", Vector2.zero, new Vector2(1f, 0f), Vector2.zero, Vector2.zero, Color.black).rectTransform;
+            _fadeOverlay = CreatePanel(root, "CutsceneFade", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0f));
+            // Keep state overlay on top of fade so "ПОЙМАН" / "ПРОЙДЕН" is crisp
+            _stateOverlayPanel.transform.SetAsLastSibling();
+            // Keep subtitles legible above letterbox bars during cutscenes
+            subGo.transform.SetAsLastSibling();
+            _stateOverlayPanel.transform.SetAsLastSibling();
         }
 
         private Image CreatePanel(RectTransform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Color color)

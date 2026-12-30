@@ -2,11 +2,11 @@
 Echo of Floor (Эхо Этажа) — «Слухач» (The Blind Acoustic Stalker)
 AAA-grade Blender 5.3.1 procedural builder:
   - Detailed eyeless acoustic horror creature (~2.35m hunched, facing -Y, Z=0 floor)
-  - 49-bone articulated skeleton (48 deform bones + Root)
+  - 57-bone articulated skeleton (56 deform bones + Root)
   - Region-isolated smooth anatomical weights (0 unweighted, strictly <= 4 influences/vert)
   - Analytical digitigrade leg IK solver for zero-slide grounded footsteps
-  - 6 smooth 30fps animation clips with overlapping secondary motion (all pushed to NLA)
-  - FBX export verified by re-import + 3 Cycles denoised 1280x720 showcase renders
+  - 11 smooth 30fps animation clips with overlapping secondary motion (all pushed to NLA)
+  - FBX export verified by re-import + EEVEE showcase & rig/animation proof renders
 
 Run headless:
     /usr/bin/blender --background --python /home/honey/EchoOfFloor/Blender/build_monster.py
@@ -37,6 +37,7 @@ ARTIFACT_DIR = "/home/honey/.gemini/antigravity/brain/5f409363-f654-497e-90de-6b
 TURNAROUND_PNG = os.path.join(RENDERS_DIR, "stalker_turnaround.png")
 DRAMATIC_PNG = os.path.join(RENDERS_DIR, "stalker_dramatic.png")
 SKEL_ANIMS_PNG = os.path.join(RENDERS_DIR, "stalker_skeleton_anims.png")
+CUTSCENE_ANIMS_PNG = os.path.join(RENDERS_DIR, "stalker_cutscene_anims.png")
 
 FPS = 30
 MAT_SKIN = "Mat_StalkerSkin"
@@ -170,7 +171,7 @@ def clear_scene():
 
 
 def ensure_dirs():
-    for d in (os.path.dirname(OUTPUT_BLEND), os.path.dirname(OUTPUT_FBX), RENDERS_DIR, ARTIFACT_DIR):
+    for d in (os.path.dirname(OUTPUT_BLEND), os.path.dirname(OUTPUT_FBX), RENDERS_DIR):
         os.makedirs(d, exist_ok=True)
 
 
@@ -1459,7 +1460,7 @@ def set_claw_pose(pose_quats, pfx, base_curl, tip_curl, splay=0.0, phase=0.0, tw
         pose_quats[f"{pfx}_Claw{ci}_Tip"] = euler_q(tip_curl + wobble * 1.35, 0.0, off * 0.4)
 
 
-def bake_clip(arm_obj, name, n_frames, eval_fn, step=2):
+def bake_clip(arm_obj, name, n_frames, eval_fn, step=2, loop=True):
     """Evaluates pose_fn(u) densely & inserts clean normalized quaternion keyframes."""
     act = bpy.data.actions.new(name=name)
     act.use_fake_user = True
@@ -1470,17 +1471,20 @@ def bake_clip(arm_obj, name, n_frames, eval_fn, step=2):
     frames = list(range(1, n_frames + 1, step))
     if frames[-1] != n_frames:
         frames.append(n_frames)
-    # Include exact loop closure frame (n_frames + 1) matching frame 1 for looping clips
-    loop_end = n_frames + 1
-    if loop_end not in frames:
-        frames.append(loop_end)
+    if loop:
+        # Include exact loop closure frame (n_frames + 1) matching frame 1 for looping clips
+        end_frame = n_frames + 1
+        if end_frame not in frames:
+            frames.append(end_frame)
+    else:
+        end_frame = n_frames
 
     prev_q = {}
     for f in frames:
-        u = ((f - 1) / float(n_frames)) % 1.0 if f == loop_end else (f - 1) / float(n_frames)
-        # Ensure exact seam closure on last frame
-        if f == loop_end:
-            u = 0.0
+        if loop:
+            u = 0.0 if f == end_frame else (f - 1) / float(n_frames)
+        else:
+            u = (f - 1) / float(max(1, n_frames - 1))
         pose_locs = {}
         pose_quats = {}
         eval_fn(arm_data, u, pose_locs, pose_quats)
@@ -1502,14 +1506,14 @@ def bake_clip(arm_obj, name, n_frames, eval_fn, step=2):
 
     act.use_frame_range = True
     act.frame_start = 1
-    act.frame_end = loop_end
+    act.frame_end = end_frame
 
     track = arm_obj.animation_data.nla_tracks.new()
     track.name = name
     strip = track.strips.new(name, 1, act)
     strip.action_frame_start = 1
-    strip.action_frame_end = loop_end
-    strip.frame_end = loop_end
+    strip.action_frame_end = end_frame
+    strip.frame_end = end_frame
     track.mute = True
     arm_obj.animation_data.action = None
     return act
@@ -1821,6 +1825,572 @@ def build_all_animations(arm_obj):
         apply_digitigrade_leg_ik(arm_data, pq, pl, -1, Vector((-0.24, -0.10, 0.045)), 0.0)
 
     actions.append(bake_clip(arm_obj, "Search_Sweep", 60, anim_search_sweep, step=2))
+
+    # Helper for the 4 new dramatic clips: exact world-space pelvis displacement (+X left, -Y fwd, +Z up)
+    def set_pelvis_world(arm_data, pl, dx, dy, dz):
+        pl["Pelvis"] = arm_data.bones["Pelvis"].matrix_local.to_3x3().inverted() @ Vector((dx, dy, dz))
+
+    def lerp(a, b, t):
+        return a + (b - a) * t
+
+    def apply_arm_ik(arm_data, pq, pl, side, wrist_target_world, pole_dir, hand_dir_world=None):
+        pfx = "L" if side > 0 else "R"
+        ua, fa, hd = f"{pfx}_UpperArm", f"{pfx}_Forearm", f"{pfx}_Hand"
+        clav = f"{pfx}_Clavicle"
+        len_ua = (BONE_MAP[ua][2] - BONE_MAP[ua][1]).length
+        len_fa = (BONE_MAP[fa][2] - BONE_MAP[fa][1]).length
+        wm = compute_bone_world_mats(arm_data, pq, pl)
+        sh_cur = (wm[clav] @ (arm_data.bones[clav].matrix_local.inverted() @ arm_data.bones[ua].matrix_local)).translation
+        max_reach = len_ua + len_fa - 0.025
+        tgt = wrist_target_world
+        if (tgt - sh_cur).length > max_reach:
+            tgt = sh_cur + (tgt - sh_cur).normalized() * max_reach
+        elbow_pos = solve_two_bone_ik(sh_cur, tgt, len_ua, len_fa, pole_dir)
+        pq[ua] = aim_bone_quat(arm_data, wm, ua, elbow_pos - sh_cur)
+        wm = compute_bone_world_mats(arm_data, pq, pl)
+        pq[fa] = aim_bone_quat(arm_data, wm, fa, tgt - elbow_pos)
+        wm = compute_bone_world_mats(arm_data, pq, pl)
+        if hand_dir_world is not None:
+            pq[hd] = aim_bone_quat(arm_data, wm, hd, hand_dir_world)
+
+    def head_anchor(arm_data, pq, pl, offset_local):
+        """Return world point relative to live Head (offset_local: +X left, +Y forward/-worldY, +Z up)."""
+        wm = compute_bone_world_mats(arm_data, pq, pl)
+        h_mat = wm["Head"]
+        h_pos = h_mat.translation
+        h_left = (h_mat.to_3x3() @ Vector((1, 0, 0))).normalized()
+        h_fwd = (h_mat.to_3x3() @ Vector((0, 1, 0))).normalized()
+        h_up = (h_mat.to_3x3() @ Vector((0, 0, -1))).normalized()
+        return h_pos + h_left * offset_local.x + h_fwd * offset_local.y + h_up * offset_local.z
+
+    # 8. Cutscene_PodBreakout (90f, 3.0s @ 30fps, one-shot)
+    # Crouched inside pod -> explosive shoulder slam outward -> claws tearing glass L/R ->
+    # head snapping up screaming -> heavy predatory landing crouch forward on floor.
+    def anim_pod_breakout(arm_data, u, pl, pq):
+        w = 2.0 * math.pi * u
+        if u < 0.18:
+            # Compressed inside containment pod, quivering before breakout
+            t = smoothstep(u / 0.18)
+            trem = math.sin(u * 95.0) * t
+            px, py, pz = 0.012 * trem, 0.20, -0.34 - 0.03 * t
+            sp_p = 14.0 + 4.0 * t
+            sp_yaw, sp_roll = 0.0, 2.0 * trem
+            nk_p, hd_p, hd_yaw, hd_roll = 10.0, 12.0 + 4.0 * t, 4.0 * trem, 0.0
+            jaw_p = 8.0 + 10.0 * t + 3.0 * abs(trem)
+            # Arms hunched tightly over chest/glass
+            l_arm = (-58.0, 26.0, 0.0)
+            r_arm = (-58.0, -26.0, 0.0)
+            l_fa, r_fa = -82.0, -82.0
+            l_hd, r_hd = 14.0, 14.0
+            l_cl, r_cl, splay = (38.0, 52.0), (38.0, 52.0), 4.0
+            ear_f = -24.0
+            rib = -6.0 + 3.0 * t
+            bristle, scap = 6.0 + 10.0 * t, 6.0
+            l_foot = Vector(( 0.20,  0.04, 0.045))
+            r_foot = Vector((-0.20,  0.04, 0.045))
+            lf_p, rf_p = 0.0, 0.0
+        elif u < 0.34:
+            # Violent shoulder slam outward bursting pod seal!
+            t = smoothstep((u - 0.18) / 0.16)
+            px, py, pz = 0.0, lerp(0.20, -0.04, t), lerp(-0.37, -0.08, t)
+            sp_p = lerp(18.0, 4.0, t)
+            sp_yaw, sp_roll = 0.0, 0.0
+            nk_p, hd_p, hd_yaw, hd_roll = lerp(10.0, -6.0, t), lerp(16.0, -10.0, t), 0.0, 0.0
+            jaw_p = lerp(18.0, 34.0, t)
+            # Shoulders slam brutally wide outward (-ry left, +ry right)
+            l_arm = (lerp(-58.0, -48.0, t), lerp(26.0, -54.0, t), 0.0)
+            r_arm = (lerp(-58.0, -48.0, t), lerp(-26.0, 54.0, t), 0.0)
+            l_fa, r_fa = lerp(-82.0, -32.0, t), lerp(-82.0, -32.0, t)
+            l_hd, r_hd = lerp(14.0, -18.0, t), lerp(14.0, -18.0, t)
+            l_cl, r_cl = (lerp(38.0, 8.0, t), lerp(52.0, 22.0, t)), (lerp(38.0, 8.0, t), lerp(52.0, 22.0, t))
+            splay = lerp(4.0, 22.0, t)
+            ear_f = lerp(-24.0, 22.0, t)
+            rib = lerp(-3.0, 14.0, t)
+            bristle, scap = lerp(16.0, 32.0, t), lerp(6.0, 34.0, t)
+            l_foot = Vector((lerp( 0.20,  0.29, t), lerp(0.04, -0.04, t), 0.045))
+            r_foot = Vector((lerp(-0.20, -0.29, t), lerp(0.04, -0.10, t), 0.045))
+            lf_p, rf_p = 0.0, 0.0
+        elif u < 0.46:
+            # Right claw rips violently across glass/frame -> right-to-outward slash
+            t = smoothstep((u - 0.34) / 0.12)
+            px, py, pz = lerp(0.0, -0.08, t), lerp(-0.04, -0.14, t), lerp(-0.08, -0.16, t)
+            sp_p = lerp(4.0, 10.0, t)
+            sp_yaw = lerp(0.0, -16.0, t)
+            sp_roll = lerp(0.0, -6.0, t)
+            nk_p, hd_p = -6.0, lerp(-10.0, -4.0, t)
+            hd_yaw, hd_roll = lerp(0.0, 14.0, t), lerp(0.0, -8.0, t)
+            jaw_p = lerp(34.0, 46.0, t)
+            # Right drives high forward & tears outward; left holds glass wide
+            l_arm = (lerp(-48.0, -76.0, t), lerp(-54.0, -34.0, t), 0.0)
+            r_arm = (lerp(-48.0, -96.0, t), lerp(54.0, 18.0, t), 0.0)
+            l_fa, r_fa = lerp(-32.0, -48.0, t), lerp(-32.0, -24.0, t)
+            l_hd, r_hd = -18.0, lerp(-18.0, 16.0, t)
+            l_cl = (18.0, 32.0)
+            r_cl = (lerp(8.0, 44.0, t), lerp(22.0, 56.0, t))
+            splay = 18.0
+            ear_f = 28.0
+            rib = 11.0
+            bristle, scap = 30.0, 28.0
+            l_foot = Vector(( 0.29, -0.04, 0.045))
+            r_foot = Vector((-0.31, lerp(-0.10, -0.22, t), 0.045 + 0.08 * math.sin(t * math.pi)))
+            lf_p, rf_p = 0.0, 10.0 * math.sin(t * math.pi)
+        elif u < 0.58:
+            # Left claw wrenches frame outward & snaps free
+            t = smoothstep((u - 0.46) / 0.12)
+            px, py, pz = lerp(-0.08, 0.08, t), lerp(-0.14, -0.18, t), lerp(-0.16, -0.10, t)
+            sp_p = lerp(10.0, 6.0, t)
+            sp_yaw = lerp(-16.0, 18.0, t)
+            sp_roll = lerp(-6.0, 6.0, t)
+            nk_p, hd_p = -6.0, lerp(-4.0, -14.0, t)
+            hd_yaw, hd_roll = lerp(14.0, -14.0, t), lerp(-8.0, 8.0, t)
+            jaw_p = lerp(46.0, 52.0, t)
+            l_arm = (lerp(-76.0, -98.0, t), lerp(-34.0, -48.0, t), 0.0)
+            r_arm = (lerp(-96.0, -42.0, t), lerp(18.0, 52.0, t), 0.0)
+            l_fa, r_fa = lerp(-48.0, -26.0, t), lerp(-24.0, -52.0, t)
+            l_hd, r_hd = lerp(-18.0, 18.0, t), 10.0
+            l_cl = (lerp(18.0, 48.0, t), lerp(32.0, 58.0, t))
+            r_cl = (44.0, 54.0)
+            splay = 19.0
+            ear_f = 30.0
+            rib = 12.0
+            bristle, scap = 32.0, 30.0
+            l_foot = Vector(( 0.30, lerp(-0.04, -0.18, t), 0.045 + 0.08 * math.sin(t * math.pi)))
+            r_foot = Vector((-0.31, -0.22, 0.045))
+            lf_p, rf_p = 10.0 * math.sin(t * math.pi), 0.0
+        elif u < 0.76:
+            # Head snaps UP high, jaws unhinge 64° in terrifying breakout scream!
+            t = smoothstep((u - 0.58) / 0.18)
+            scream_env = math.sin(min(1.0, t * 1.15) * math.pi * 0.5)
+            trem = math.sin(u * 100.0) * scream_env
+            px, py, pz = lerp(0.08, 0.0, t), lerp(-0.18, -0.16, t), lerp(-0.10, 0.08, t) + 0.015 * trem
+            sp_p = lerp(6.0, -10.0, t) + 2.0 * trem
+            sp_yaw, sp_roll = lerp(18.0, 0.0, t), 2.0 * trem
+            nk_p = lerp(-6.0, -12.0, t) + 2.0 * trem
+            hd_p = lerp(-14.0, -28.0, t) + 3.5 * trem
+            hd_yaw, hd_roll = lerp(-14.0, 0.0, t), 2.5 * trem
+            jaw_p = lerp(52.0, 64.0, t) + 3.5 * trem
+            # Symmetric roaring arms wide open & flared back like tearing containment doors!
+            l_arm = (-46.0, -56.0, 0.0)
+            r_arm = (-46.0,  56.0, 0.0)
+            l_fa, r_fa = -52.0, -52.0
+            l_hd, r_hd = -18.0, -18.0
+            l_cl = (lerp(48.0, 6.0, t), lerp(58.0, 22.0, t))
+            r_cl = (lerp(44.0, 6.0, t), lerp(54.0, 22.0, t))
+            splay = 22.0
+            ear_f = 36.0 + 6.0 * trem
+            rib = 14.0 + 2.5 * trem
+            bristle, scap = 36.0 + 4.0 * trem, 32.0 + 4.0 * trem
+            l_foot = Vector(( 0.28, -0.18, 0.045))
+            r_foot = Vector((-0.28, -0.22, 0.045))
+            lf_p, rf_p = 0.0, 0.0
+        else:
+            # Heavy forward landing crouch settling low onto floor ready to hunt
+            t = smoothstep((u - 0.76) / 0.24)
+            bounce = math.sin(t * math.pi) * 0.07 * (1.0 - t)
+            px, py, pz = 0.0, lerp(-0.16, -0.30, t), lerp(0.08, -0.26, t) - bounce
+            sp_p = lerp(-10.0, 12.0, t)
+            sp_yaw, sp_roll = 0.0, 0.0
+            nk_p = lerp(-12.0, -2.0, t)
+            hd_p = lerp(-28.0, -18.0, t)
+            hd_yaw, hd_roll = 0.0, lerp(0.0, 7.0, t)
+            jaw_p = lerp(64.0, 18.0, t)
+            l_arm = (lerp(-40.0, -34.0, t), lerp(-60.0, -18.0, t), 0.0)
+            r_arm = (lerp(-40.0, -44.0, t), lerp(60.0, 16.0, t), 0.0)
+            l_fa, r_fa = lerp(-42.0, -34.0, t), lerp(-42.0, -26.0, t)
+            l_hd, r_hd = lerp(-16.0, 10.0, t), lerp(-16.0, 12.0, t)
+            l_cl = (lerp(4.0, 26.0, t), lerp(20.0, 36.0, t))
+            r_cl = (lerp(4.0, 24.0, t), lerp(20.0, 34.0, t))
+            splay = lerp(22.0, 11.0, t)
+            ear_f = lerp(36.0, 12.0, t)
+            rib = lerp(14.0, 5.0, t)
+            bristle, scap = lerp(36.0, 18.0, t), lerp(32.0, 16.0, t)
+            l_foot = Vector(( 0.27, lerp(-0.18, -0.06, t), 0.045))
+            r_foot = Vector((-0.27, lerp(-0.22, -0.34, t), 0.045 + 0.09 * math.sin(min(1.0, t * 1.4) * math.pi) * (t < 0.7)))
+            lf_p, rf_p = 0.0, 0.0
+
+        set_pelvis_world(arm_data, pl, px, py, pz)
+        set_arm_rot(arm_data, pl, pq, "Pelvis", sp_p * 0.40, sp_roll * 0.4, sp_yaw * 0.3)
+        set_arm_rot(arm_data, pl, pq, "Spine1", sp_p * 0.55, sp_roll * 0.5, sp_yaw * 0.45)
+        set_arm_rot(arm_data, pl, pq, "Spine2", sp_p * 0.65, sp_roll * 0.5, sp_yaw * 0.55)
+        set_arm_rot(arm_data, pl, pq, "Spine3_Chest", sp_p * 0.60, sp_roll * 0.4, sp_yaw * 0.5)
+        pq["L_RibCage"] = euler_q(-rib * 0.35, -rib, rib * 0.45)
+        pq["R_RibCage"] = euler_q(-rib * 0.35,  rib, -rib * 0.45)
+        set_arm_rot(arm_data, pl, pq, "Neck1", nk_p * 0.55, hd_roll * 0.3, hd_yaw * 0.35)
+        set_arm_rot(arm_data, pl, pq, "Neck2", nk_p * 0.45, hd_roll * 0.4, hd_yaw * 0.45)
+        set_arm_rot(arm_data, pl, pq, "Head", hd_p, hd_roll, hd_yaw)
+        set_arm_rot(arm_data, pl, pq, "Jaw", jaw_p, 0.0, 0.0)
+        pq["L_EarFrill_Base"] = euler_q(6.0, 10.0,  ear_f * 0.65)
+        pq["L_EarFrill_Tip"] = euler_q(4.0,  8.0,  ear_f * 0.90)
+        pq["R_EarFrill_Base"] = euler_q(6.0, -10.0, -ear_f * 0.65)
+        pq["R_EarFrill_Tip"] = euler_q(4.0, -8.0, -ear_f * 0.90)
+        set_arm_rot(arm_data, pl, pq, "L_UpperArm", *l_arm)
+        set_arm_rot(arm_data, pl, pq, "L_Forearm", l_fa, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "L_Hand", l_hd, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_UpperArm", *r_arm)
+        set_arm_rot(arm_data, pl, pq, "R_Forearm", r_fa, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_Hand", r_hd, 0.0, 0.0)
+        set_claw_pose(pq, "L", l_cl[0], l_cl[1], splay=splay, phase=w * 3.0, twitch=4.0)
+        set_claw_pose(pq, "R", r_cl[0], r_cl[1], splay=splay, phase=w * 3.0 + 1.4, twitch=4.0)
+        set_extra_horror_bones(pq, bristle=bristle, scap_flare=scap, jaw_t=max(0.0, jaw_p * 0.55), tail_sway=14.0 * math.sin(w * 2.0), tail_curl=-10.0)
+        if 0.58 <= u < 0.76:
+            # Force clean symmetric wide-open breakout roar pose via world-space arm IK
+            t_r = smoothstep((u - 0.58) / 0.18)
+            tr_r = math.sin(u * 100.0) * math.sin(min(1.0, t_r * 1.15) * math.pi * 0.5)
+            apply_arm_ik(arm_data, pq, pl, +1, Vector(( 0.86, -0.58, 1.98 + 0.03 * tr_r)), Vector(( 0.9, 0.4, -0.35)), Vector(( 0.3, -0.9, 0.4)))
+            apply_arm_ik(arm_data, pq, pl, -1, Vector((-0.86, -0.58, 1.98 + 0.03 * tr_r)), Vector((-0.9, 0.4, -0.35)), Vector((-0.3, -0.9, 0.4)))
+        apply_digitigrade_leg_ik(arm_data, pq, pl, +1, l_foot, lf_p)
+        apply_digitigrade_leg_ik(arm_data, pq, pl, -1, r_foot, rf_p)
+
+    actions.append(bake_clip(arm_obj, "Cutscene_PodBreakout", 90, anim_pod_breakout, step=1, loop=False))
+
+    # 9. Cutscene_CorridorStalk (72f, 2.4s @ 30fps, seamless loop)
+    # Eerie slow horror reveal stalking down a corridor: hunched gliding stride,
+    # left claws scraping/tapping corridor wall (+X), right claws grazing floor,
+    # sensory head clicking/tilting side-to-side, serpentine spine undulation.
+    def anim_corridor_stalk(arm_data, u, pl, pq):
+        w = 2.0 * math.pi * u
+        glide = math.sin(w)
+        bob = -0.17 + 0.032 * math.cos(w * 2.0)
+        # Sharp unnatural click-locks on head & jaw
+        head_click = math.tanh(3.2 * math.sin(w))
+        snap_tick = math.exp(-((u - 0.22) / 0.03) ** 2) - math.exp(-((u - 0.72) / 0.03) ** 2)
+        jaw_click = math.sin(w * 8.0) ** 4
+
+        set_pelvis_world(arm_data, pl, 0.068 * glide, -0.02, bob)
+        # Traveling serpentine spine undulation with phase lag
+        set_arm_rot(arm_data, pl, pq, "Pelvis",       8.0 + 1.5 * math.sin(w * 2.0),        -4.5 * glide, -9.0 * math.sin(w))
+        set_arm_rot(arm_data, pl, pq, "Spine1",       9.0 + 2.0 * math.sin(w * 2.0 - 0.4),   3.5 * math.sin(w - 0.4), 7.5 * math.sin(w - 0.4))
+        set_arm_rot(arm_data, pl, pq, "Spine2",       10.0 + 2.2 * math.sin(w * 2.0 - 0.8),  4.0 * math.sin(w - 0.8), 9.0 * math.sin(w - 0.8))
+        set_arm_rot(arm_data, pl, pq, "Spine3_Chest", 9.0 + 2.0 * math.sin(w * 2.0 - 1.2),   3.0 * math.sin(w - 1.2), 7.5 * math.sin(w - 1.2))
+        br = math.sin(w * 2.0)
+        pq["L_RibCage"] = euler_q(-2.5 * br, -6.0 * br, 2.5 * br)
+        pq["R_RibCage"] = euler_q(-2.5 * br,  6.0 * br, -2.5 * br)
+        set_arm_rot(arm_data, pl, pq, "Neck1", 2.0,  6.0 * head_click, -8.0 * head_click)
+        set_arm_rot(arm_data, pl, pq, "Neck2", -4.0, 10.0 * head_click, -12.0 * head_click)
+        set_arm_rot(arm_data, pl, pq, "Head", -14.0 + 3.0 * snap_tick, 22.0 * head_click + 6.0 * snap_tick, -18.0 * head_click)
+        set_arm_rot(arm_data, pl, pq, "Jaw", 15.0 + 11.0 * jaw_click, 0.0, 0.0)
+        ear_l = 16.0 * math.sin(w * 3.0) + 18.0 * abs(snap_tick)
+        ear_r = 16.0 * math.sin(w * 3.0 + 2.1) + 14.0 * abs(snap_tick)
+        pq["L_EarFrill_Base"] = euler_q(8.0,  8.0,  10.0 + ear_l * 0.7)
+        pq["L_EarFrill_Tip"] = euler_q(4.0,  6.0,   8.0 + ear_l * 1.0)
+        pq["R_EarFrill_Base"] = euler_q(8.0, -8.0, -10.0 - ear_r * 0.7)
+        pq["R_EarFrill_Tip"] = euler_q(4.0, -6.0,  -8.0 - ear_r * 1.0)
+
+        # Left arm reaches outward & taps/drags corridor wall (+X side)
+        wall_tap = math.sin(w * 2.0) * 0.5 + 0.5
+        set_arm_rot(arm_data, pl, pq, "L_UpperArm", -34.0 - 18.0 * math.cos(w), -34.0 - 10.0 * wall_tap, 0.0)
+        set_arm_rot(arm_data, pl, pq, "L_Forearm", -28.0 - 16.0 * math.sin(w), 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "L_Hand", -8.0 + 12.0 * wall_tap, 0.0, 12.0 * wall_tap)
+        # Right arm hangs eerie and low dragging/scraping claws near floor
+        floor_scrape = math.cos(w)
+        set_arm_rot(arm_data, pl, pq, "R_UpperArm", -14.0 + 20.0 * floor_scrape, 10.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_Forearm", -12.0 - 10.0 * abs(floor_scrape), 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_Hand", 18.0 + 8.0 * math.sin(w), 0.0, 0.0)
+        set_claw_pose(pq, "L", 14.0 + 10.0 * wall_tap, 26.0 + 10.0 * wall_tap, splay=14.0, phase=w * 3.0, twitch=10.0)
+        set_claw_pose(pq, "R", 22.0 + 8.0 * math.sin(w), 32.0, splay=10.0, phase=w * 2.0 + 1.1, twitch=6.0)
+        set_extra_horror_bones(pq, bristle=14.0 + 4.0 * br, scap_flare=14.0 + 5.0 * br, jaw_t=10.0 + 8.0 * jaw_click, tail_sway=24.0 * math.sin(w - 0.9), tail_curl=-8.0)
+
+        ly, lz, lp = swing_foot_curve(u, stride_half=0.34, lift_height=0.14)
+        ry, rz, rp = swing_foot_curve((u + 0.5) % 1.0, stride_half=0.34, lift_height=0.14)
+        apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.22, ly, lz)), lp)
+        apply_digitigrade_leg_ik(arm_data, pq, pl, -1, Vector((-0.22, ry, rz)), rp)
+
+    actions.append(bake_clip(arm_obj, "Cutscene_CorridorStalk", 72, anim_corridor_stalk, step=2, loop=True))
+
+    # 10. Cutscene_KillGrab (48f, 1.6s @ 30fps, one-shot)
+    # Explosive wide forward reach -> clamp inward on player shoulders/neck ->
+    # vicious wrench toward chest -> jaws gaping wide lunging straight into camera (-Y).
+    def anim_kill_grab(arm_data, u, pl, pq):
+        w = 2.0 * math.pi * u
+        if u < 0.16:
+            # Coiled ambush crouch
+            t = smoothstep(u / 0.16)
+            px, py, pz = 0.0, lerp(0.0, 0.18, t), lerp(0.0, -0.22, t)
+            sp_p, nk_p, hd_p, hd_roll = lerp(0.0, 6.0, t), 0.0, lerp(0.0, -14.0, t), 0.0
+            jaw_p = lerp(10.0, 22.0, t)
+            l_arm = (lerp(-8.0, 18.0, t), lerp(0.0, -28.0, t), 0.0)
+            r_arm = (lerp(-8.0, 18.0, t), lerp(0.0,  28.0, t), 0.0)
+            l_fa, r_fa = lerp(-14.0, -48.0, t), lerp(-14.0, -48.0, t)
+            l_hd, r_hd = 0.0, 0.0
+            l_cl, r_cl = (10.0, 16.0), (10.0, 16.0)
+            splay = lerp(6.0, 20.0, t)
+            ear_f = lerp(8.0, 24.0, t)
+            rib = 4.0
+            bristle, scap = 20.0, 18.0
+            l_foot = Vector(( 0.24, -0.09, 0.045))
+            r_foot = Vector((-0.24, -0.14, 0.045))
+        elif u < 0.36:
+            # Explosive forward reach straight at camera (-Y), arms wide open!
+            t = smoothstep((u - 0.16) / 0.20)
+            px, py, pz = 0.0, lerp(0.18, -0.34, t), lerp(-0.22, 0.04, t)
+            sp_p = lerp(6.0, 16.0, t)
+            nk_p = lerp(0.0, -8.0, t)
+            hd_p = lerp(-14.0, -20.0, t)
+            hd_roll = 0.0
+            jaw_p = lerp(22.0, 34.0, t)
+            l_arm = (lerp(18.0, -90.0, t), lerp(-28.0, -26.0, t), 0.0)
+            r_arm = (lerp(18.0, -90.0, t), lerp( 28.0,  26.0, t), 0.0)
+            l_fa, r_fa = lerp(-48.0, -18.0, t), lerp(-48.0, -18.0, t)
+            l_hd, r_hd = lerp(0.0, -14.0, t), lerp(0.0, -14.0, t)
+            l_cl, r_cl = (lerp(10.0, -6.0, t), lerp(16.0, 14.0, t)), (lerp(10.0, -6.0, t), lerp(16.0, 14.0, t))
+            splay = 22.0
+            ear_f = lerp(24.0, 32.0, t)
+            rib = 10.0
+            bristle, scap = 30.0, 28.0
+            l_foot = Vector(( 0.26, lerp(-0.09, -0.22, t), 0.045))
+            r_foot = Vector((-0.26, lerp(-0.14, -0.38, t), 0.045 + 0.07 * math.sin(t * math.pi)))
+        elif u < 0.54:
+            # Clamp viciously inward on victim's shoulders/neck!
+            t = smoothstep((u - 0.36) / 0.18)
+            impact = math.sin(t * math.pi) * 0.025
+            px, py, pz = 0.0, lerp(-0.34, -0.30, t), lerp(0.04, 0.01, t) - impact
+            sp_p = lerp(16.0, 14.0, t)
+            nk_p = -8.0
+            hd_p = lerp(-20.0, -8.0, t)
+            hd_roll = lerp(0.0, -8.0, t)
+            jaw_p = lerp(34.0, 26.0, t)
+            # Inward clamp (+ry left, -ry right)
+            l_arm = (lerp(-90.0, -78.0, t), lerp(-26.0,  16.0, t), 0.0)
+            r_arm = (lerp(-90.0, -78.0, t), lerp( 26.0, -16.0, t), 0.0)
+            l_fa, r_fa = lerp(-18.0, -48.0, t), lerp(-18.0, -48.0, t)
+            l_hd, r_hd = lerp(-14.0, 18.0, t), lerp(-14.0, 18.0, t)
+            l_cl = (lerp(-6.0, 52.0, t), lerp(14.0, 68.0, t))
+            r_cl = (lerp(-6.0, 52.0, t), lerp(14.0, 68.0, t))
+            splay = lerp(22.0, 6.0, t)
+            ear_f = 32.0
+            rib = 11.0
+            bristle, scap = 32.0, 26.0
+            l_foot = Vector(( 0.26, -0.22, 0.045))
+            r_foot = Vector((-0.26, -0.38, 0.045))
+        elif u < 0.76:
+            # Wrench prey violently inward toward gaping chest while jaw unhinges
+            t = smoothstep((u - 0.54) / 0.22)
+            px, py, pz = 0.0, lerp(-0.30, -0.18, t), lerp(0.01, 0.05, t)
+            sp_p = lerp(14.0, 2.0, t)
+            nk_p = lerp(-8.0, -10.0, t)
+            hd_p = lerp(-8.0, -24.0, t)
+            hd_roll = lerp(-8.0, 6.0, t)
+            jaw_p = lerp(26.0, 56.0, t)
+            # Pull elbows violently back & out toward chest
+            l_arm = (lerp(-78.0, -40.0, t), lerp( 16.0, -24.0, t), 0.0)
+            r_arm = (lerp(-78.0, -40.0, t), lerp(-16.0,  24.0, t), 0.0)
+            l_fa, r_fa = lerp(-48.0, -88.0, t), lerp(-48.0, -88.0, t)
+            l_hd, r_hd = 20.0, 20.0
+            l_cl, r_cl = (56.0, 70.0), (56.0, 70.0)
+            splay = 6.0
+            ear_f = lerp(32.0, 38.0, t)
+            rib = lerp(11.0, 16.0, t)
+            bristle, scap = 34.0, 32.0
+            l_foot = Vector(( 0.26, -0.22, 0.045))
+            r_foot = Vector((-0.26, -0.38, 0.045))
+        else:
+            # Jaws gaping wide (68°) lunging STRAIGHT into camera (-Y)!
+            t = smoothstep((u - 0.76) / 0.24)
+            trem = math.sin(u * 110.0) * t
+            px, py, pz = 0.012 * trem, lerp(-0.18, -0.46, t), lerp(0.05, -0.02, t) + 0.014 * trem
+            sp_p = lerp(2.0, 20.0, t) + 2.0 * trem
+            nk_p = lerp(-10.0, -14.0, t)
+            hd_p = lerp(-24.0, -18.0, t) + 3.0 * trem
+            hd_roll = lerp(6.0, 0.0, t) + 3.0 * trem
+            jaw_p = lerp(56.0, 68.0, t) + 3.5 * trem
+            # Hands grip victim right beside lens frame
+            l_arm = (lerp(-40.0, -68.0, t), lerp(-24.0, -14.0, t), 0.0)
+            r_arm = (lerp(-40.0, -68.0, t), lerp( 24.0,  14.0, t), 0.0)
+            l_fa, r_fa = lerp(-88.0, -54.0, t), lerp(-88.0, -54.0, t)
+            l_hd, r_hd = 16.0, 16.0
+            l_cl, r_cl = (58.0, 72.0), (58.0, 72.0)
+            splay = 8.0
+            ear_f = 42.0 + 6.0 * trem
+            rib = 16.0 + 3.0 * trem
+            bristle, scap = 38.0, 34.0
+            l_foot = Vector(( 0.26, -0.22, 0.045))
+            r_foot = Vector((-0.26, -0.38, 0.045))
+
+        set_pelvis_world(arm_data, pl, px, py, pz)
+        set_arm_rot(arm_data, pl, pq, "Pelvis", sp_p * 0.35, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "Spine1", sp_p * 0.55, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "Spine2", sp_p * 0.65, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "Spine3_Chest", sp_p * 0.60, 0.0, 0.0)
+        pq["L_RibCage"] = euler_q(-rib * 0.35, -rib, rib * 0.45)
+        pq["R_RibCage"] = euler_q(-rib * 0.35,  rib, -rib * 0.45)
+        set_arm_rot(arm_data, pl, pq, "Neck1", nk_p * 0.55, hd_roll * 0.3, 0.0)
+        set_arm_rot(arm_data, pl, pq, "Neck2", nk_p * 0.45, hd_roll * 0.4, 0.0)
+        set_arm_rot(arm_data, pl, pq, "Head", hd_p, hd_roll, 0.0)
+        set_arm_rot(arm_data, pl, pq, "Jaw", jaw_p, 0.0, 0.0)
+        pq["L_EarFrill_Base"] = euler_q(10.0,  14.0,  ear_f * 0.65)
+        pq["L_EarFrill_Tip"] = euler_q( 6.0,  10.0,  ear_f * 0.90)
+        pq["R_EarFrill_Base"] = euler_q(10.0, -14.0, -ear_f * 0.65)
+        pq["R_EarFrill_Tip"] = euler_q( 6.0, -10.0, -ear_f * 0.90)
+        set_arm_rot(arm_data, pl, pq, "L_UpperArm", *l_arm)
+        set_arm_rot(arm_data, pl, pq, "L_Forearm", l_fa, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "L_Hand", l_hd, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_UpperArm", *r_arm)
+        set_arm_rot(arm_data, pl, pq, "R_Forearm", r_fa, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_Hand", r_hd, 0.0, 0.0)
+        set_claw_pose(pq, "L", l_cl[0], l_cl[1], splay=splay, phase=w * 4.0, twitch=4.0)
+        set_claw_pose(pq, "R", r_cl[0], r_cl[1], splay=splay, phase=w * 4.0 + 1.2, twitch=4.0)
+        set_extra_horror_bones(pq, bristle=bristle, scap_flare=scap, jaw_t=max(0.0, jaw_p * 0.58), tail_sway=0.0, tail_curl=-16.0)
+        if 0.16 <= u < 0.36:
+            tk = smoothstep((u - 0.16) / 0.20)
+            lx, ly, lz = lerp(0.54, 0.56, tk), lerp(-0.30, -1.28, tk), lerp(1.25, 1.56, tk)
+            apply_arm_ik(arm_data, pq, pl, +1, Vector(( lx, ly, lz)), Vector(( 0.9, 0.3, -0.5)), Vector((-0.15, -1.0, 0.05)))
+            apply_arm_ik(arm_data, pq, pl, -1, Vector((-lx, ly, lz)), Vector((-0.9, 0.3, -0.5)), Vector(( 0.15, -1.0, 0.05)))
+        elif 0.36 <= u < 0.54:
+            tk = smoothstep((u - 0.36) / 0.18)
+            lx, ly, lz = lerp(0.56, 0.28, tk), lerp(-1.28, -1.10, tk), lerp(1.56, 1.62, tk)
+            apply_arm_ik(arm_data, pq, pl, +1, Vector(( lx, ly, lz)), Vector(( 1.0, 0.4, -0.3)), Vector((-0.6, -0.7, 0.1)))
+            apply_arm_ik(arm_data, pq, pl, -1, Vector((-lx, ly, lz)), Vector((-1.0, 0.4, -0.3)), Vector(( 0.6, -0.7, 0.1)))
+        elif 0.54 <= u < 0.76:
+            tk = smoothstep((u - 0.54) / 0.22)
+            lx, ly, lz = lerp(0.28, 0.34, tk), lerp(-1.10, -0.78, tk), lerp(1.62, 1.60, tk)
+            apply_arm_ik(arm_data, pq, pl, +1, Vector(( lx, ly, lz)), Vector(( 1.0, 0.5, -0.2)), Vector((-0.4, -0.8, 0.1)))
+            apply_arm_ik(arm_data, pq, pl, -1, Vector((-lx, ly, lz)), Vector((-1.0, 0.5, -0.2)), Vector(( 0.4, -0.8, 0.1)))
+        elif u >= 0.76:
+            tk = smoothstep((u - 0.76) / 0.24)
+            tr_k = math.sin(u * 110.0) * tk
+            lx, ly, lz = lerp(0.34, 0.40, tk), lerp(-0.78, -1.24, tk), lerp(1.60, 1.66, tk) + 0.02 * tr_k
+            apply_arm_ik(arm_data, pq, pl, +1, Vector(( lx, ly, lz)), Vector(( 1.0, 0.5, -0.3)), Vector((-0.3, -0.95, 0.15)))
+            apply_arm_ik(arm_data, pq, pl, -1, Vector((-lx, ly, lz)), Vector((-1.0, 0.5, -0.3)), Vector(( 0.3, -0.95, 0.15)))
+        apply_digitigrade_leg_ik(arm_data, pq, pl, +1, l_foot, 0.0)
+        apply_digitigrade_leg_ik(arm_data, pq, pl, -1, r_foot, 0.0)
+
+    actions.append(bake_clip(arm_obj, "Cutscene_KillGrab", 48, anim_kill_grab, step=1, loop=False))
+
+    # 11. Stun_SonarRecoil (42f, 1.4s @ 30fps, one-shot)
+    # Point-blank sonar stun: violently jerk backward -> claws fly up clutching ears ->
+    # knees buckling & trembling stagger -> shaky recovery with disoriented head tilt.
+    def anim_sonar_recoil(arm_data, u, pl, pq):
+        w = 2.0 * math.pi * u
+        if u < 0.18:
+            # Instant violent backward whiplash on sonar hit!
+            t = smoothstep(u / 0.18)
+            px, py, pz = lerp(0.0, -0.05, t), lerp(0.0, 0.28, t), lerp(0.0, -0.06, t)
+            sp_p = lerp(0.0, -14.0, t)
+            sp_yaw, sp_roll = lerp(0.0, -10.0, t), lerp(0.0, -8.0, t)
+            nk_p = lerp(0.0, -10.0, t)
+            hd_p = lerp(0.0, -24.0, t)
+            hd_yaw, hd_roll = lerp(0.0, -20.0, t), lerp(0.0, 18.0, t)
+            jaw_p = lerp(10.0, 48.0, t)
+            # Arms fling upward & out in reflex shock
+            l_arm = (lerp(-8.0, -76.0, t), lerp(0.0, -34.0, t), 0.0)
+            r_arm = (lerp(-8.0, -76.0, t), lerp(0.0,  34.0, t), 0.0)
+            l_fa, r_fa = lerp(-14.0, -68.0, t), lerp(-14.0, -68.0, t)
+            l_hd, r_hd = 0.0, 0.0
+            l_cl, r_cl = (10.0, 18.0), (10.0, 18.0)
+            splay = lerp(6.0, 22.0, t)
+            # Ears violently blown flat back!
+            ear_f = lerp(8.0, -34.0, t)
+            rib = 10.0
+            bristle, scap = 32.0, 26.0
+            l_foot = Vector(( 0.22, -0.09, 0.045))
+            r_foot = Vector((-0.24, lerp(-0.09, 0.06, t), 0.045 + 0.07 * math.sin(t * math.pi)))
+        elif u < 0.46:
+            # Hands/claws fly straight UP clutching blind acoustic skull/ears!
+            t = smoothstep((u - 0.18) / 0.28)
+            trem = math.sin(u * 105.0) * (0.4 + 0.6 * t)
+            px, py, pz = lerp(-0.05, 0.04, t) + 0.015 * trem, lerp(0.28, 0.24, t), lerp(-0.06, -0.24, t)
+            sp_p = lerp(-14.0, 14.0, t) + 3.0 * trem
+            sp_yaw, sp_roll = lerp(-10.0, 8.0, t) + 3.0 * trem, lerp(-8.0, 6.0, t)
+            nk_p = lerp(-10.0, 10.0, t)
+            hd_p = lerp(-24.0, 14.0, t) + 4.0 * trem
+            hd_yaw, hd_roll = lerp(-20.0, 12.0, t) + 4.0 * trem, lerp(18.0, -14.0, t) + 4.0 * trem
+            jaw_p = lerp(48.0, 32.0, t) + 5.0 * trem
+            # Upper arms raised HIGH & tight over skull, forearms folded sharply over ears!
+            l_arm = (lerp(-76.0, -112.0, t), lerp(-34.0,  18.0, t), 0.0)
+            r_arm = (lerp(-76.0, -112.0, t), lerp( 34.0, -18.0, t), 0.0)
+            l_fa, r_fa = lerp(-68.0, -116.0, t), lerp(-68.0, -116.0, t)
+            l_hd, r_hd = 24.0, 24.0
+            l_cl = (lerp(10.0, 36.0, t), lerp(18.0, 44.0, t))
+            r_cl = (lerp(10.0, 36.0, t), lerp(18.0, 44.0, t))
+            splay = 12.0
+            ear_f = -36.0 + 8.0 * trem
+            rib = 6.0 + 3.0 * trem
+            bristle, scap = 26.0, 12.0
+            l_foot = Vector(( 0.26, lerp(-0.09, 0.08, t), 0.045 + 0.06 * math.sin(t * math.pi)))
+            r_foot = Vector((-0.25, 0.06, 0.045))
+        elif u < 0.74:
+            # Knees buckling deeply + violent trembling stagger!
+            t = smoothstep((u - 0.46) / 0.28)
+            trem = math.sin(u * 120.0)
+            px, py, pz = lerp(0.04, -0.05, t) + 0.018 * trem, lerp(0.24, 0.20, t), lerp(-0.24, -0.35, t) + 0.012 * trem
+            sp_p = lerp(14.0, 18.0, t) + 3.5 * trem
+            sp_yaw, sp_roll = lerp(8.0, -6.0, t) + 3.5 * trem, lerp(6.0, -6.0, t) + 2.5 * trem
+            nk_p = 10.0 + 2.5 * trem
+            hd_p = 12.0 + 4.5 * trem
+            hd_yaw, hd_roll = lerp(12.0, -10.0, t) + 5.0 * trem, lerp(-14.0, 10.0, t) + 4.0 * trem
+            jaw_p = 26.0 + 8.0 * abs(trem)
+            # Keep claws clamped painfully over ears while staggering
+            l_arm = (-108.0 + 4.0 * trem,  20.0, 0.0)
+            r_arm = (-108.0 - 4.0 * trem, -20.0, 0.0)
+            l_fa, r_fa = -114.0 + 5.0 * trem, -114.0 - 5.0 * trem
+            l_hd, r_hd = 24.0, 24.0
+            l_cl, r_cl = (40.0, 48.0), (40.0, 48.0)
+            splay = 10.0
+            ear_f = -30.0 + 10.0 * trem
+            rib = 8.0 + 4.0 * math.sin(u * 70.0)
+            bristle, scap = 22.0 + 4.0 * trem, 10.0
+            l_foot = Vector(( 0.26, 0.08, 0.045))
+            r_foot = Vector((-0.26, lerp(0.06, 0.14, t), 0.045))
+        else:
+            # Shaky recovery: hands drop to guard, rises back up with disoriented head tilt
+            t = smoothstep((u - 0.74) / 0.26)
+            rem = 1.0 - t
+            trem = math.sin(u * 85.0) * rem * 0.6
+            px, py, pz = lerp(-0.05, 0.0, t), lerp(0.20, 0.04, t), lerp(-0.35, -0.08, t)
+            sp_p = lerp(18.0, 6.0, t)
+            sp_yaw, sp_roll = lerp(-6.0, 4.0, t), lerp(-6.0, 3.0, t)
+            nk_p = lerp(10.0, -2.0, t)
+            hd_p = lerp(12.0, -8.0, t)
+            hd_yaw, hd_roll = lerp(-10.0, -14.0, t) + 3.0 * trem, lerp(10.0, 22.0, t)
+            jaw_p = lerp(26.0, 14.0, t)
+            l_arm = (lerp(-108.0, -32.0, t), lerp( 20.0, -12.0, t), 0.0)
+            r_arm = (lerp(-108.0, -30.0, t), lerp(-20.0,  12.0, t), 0.0)
+            l_fa, r_fa = lerp(-114.0, -36.0, t), lerp(-114.0, -34.0, t)
+            l_hd, r_hd = lerp(24.0, 6.0, t), lerp(24.0, 6.0, t)
+            l_cl = (lerp(40.0, 20.0, t), lerp(48.0, 28.0, t))
+            r_cl = (lerp(40.0, 20.0, t), lerp(48.0, 28.0, t))
+            splay = lerp(10.0, 9.0, t)
+            ear_f = lerp(-30.0, 14.0, t)
+            rib = 5.0
+            bristle, scap = lerp(22.0, 14.0, t), lerp(10.0, 14.0, t)
+            l_foot = Vector(( 0.25, lerp(0.08, -0.06, t), 0.045))
+            r_foot = Vector((-0.25, lerp(0.14, -0.09, t), 0.045))
+
+        set_pelvis_world(arm_data, pl, px, py, pz)
+        set_arm_rot(arm_data, pl, pq, "Pelvis", sp_p * 0.35, sp_roll * 0.35, sp_yaw * 0.35)
+        set_arm_rot(arm_data, pl, pq, "Spine1", sp_p * 0.50, sp_roll * 0.45, sp_yaw * 0.45)
+        set_arm_rot(arm_data, pl, pq, "Spine2", sp_p * 0.60, sp_roll * 0.45, sp_yaw * 0.50)
+        set_arm_rot(arm_data, pl, pq, "Spine3_Chest", sp_p * 0.55, sp_roll * 0.4, sp_yaw * 0.45)
+        pq["L_RibCage"] = euler_q(-rib * 0.35, -rib, rib * 0.45)
+        pq["R_RibCage"] = euler_q(-rib * 0.35,  rib, -rib * 0.45)
+        set_arm_rot(arm_data, pl, pq, "Neck1", nk_p * 0.55, hd_roll * 0.3, hd_yaw * 0.35)
+        set_arm_rot(arm_data, pl, pq, "Neck2", nk_p * 0.45, hd_roll * 0.4, hd_yaw * 0.40)
+        set_arm_rot(arm_data, pl, pq, "Head", hd_p, hd_roll, hd_yaw)
+        set_arm_rot(arm_data, pl, pq, "Jaw", jaw_p, 0.0, 0.0)
+        pq["L_EarFrill_Base"] = euler_q(4.0,  6.0,  ear_f * 0.65)
+        pq["L_EarFrill_Tip"] = euler_q(2.0,  4.0,  ear_f * 0.90)
+        pq["R_EarFrill_Base"] = euler_q(4.0, -6.0, -ear_f * 0.65)
+        pq["R_EarFrill_Tip"] = euler_q(2.0, -4.0, -ear_f * 0.90)
+        set_arm_rot(arm_data, pl, pq, "L_UpperArm", *l_arm)
+        set_arm_rot(arm_data, pl, pq, "L_Forearm", l_fa, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "L_Hand", l_hd, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_UpperArm", *r_arm)
+        set_arm_rot(arm_data, pl, pq, "R_Forearm", r_fa, 0.0, 0.0)
+        set_arm_rot(arm_data, pl, pq, "R_Hand", r_hd, 0.0, 0.0)
+        set_claw_pose(pq, "L", l_cl[0], l_cl[1], splay=splay, phase=w * 5.0, twitch=7.0)
+        set_claw_pose(pq, "R", r_cl[0], r_cl[1], splay=splay, phase=w * 5.0 + 1.5, twitch=7.0)
+        set_extra_horror_bones(pq, bristle=bristle, scap_flare=scap, jaw_t=max(0.0, jaw_p * 0.50), tail_sway=14.0 * math.sin(w * 3.0), tail_curl=8.0)
+        if 0.18 <= u < 0.74:
+            # Cup hands cleanly outside the live blind acoustic ear dishes with elbows forward-down!
+            trem_s = math.sin(u * 110.0)
+            l_ear_tgt = head_anchor(arm_data, pq, pl, Vector(( 0.36, 0.14 + 0.015 * trem_s, 0.06 + 0.015 * trem_s)))
+            r_ear_tgt = head_anchor(arm_data, pq, pl, Vector((-0.36, 0.14 - 0.015 * trem_s, 0.06 - 0.015 * trem_s)))
+            apply_arm_ik(arm_data, pq, pl, +1, l_ear_tgt, Vector(( 0.5, -0.9, -0.6)), Vector((-0.3, 0.1, 0.9)))
+            apply_arm_ik(arm_data, pq, pl, -1, r_ear_tgt, Vector((-0.5, -0.9, -0.6)), Vector(( 0.3, 0.1, 0.9)))
+        apply_digitigrade_leg_ik(arm_data, pq, pl, +1, l_foot, 0.0)
+        apply_digitigrade_leg_ik(arm_data, pq, pl, -1, r_foot, 0.0)
+
+    actions.append(bake_clip(arm_obj, "Stun_SonarRecoil", 42, anim_sonar_recoil, step=1, loop=False))
     return actions
 
 
@@ -1840,16 +2410,16 @@ def verify_deformations(arm_obj, mesh_obj, actions):
     for act in actions:
         arm_obj.animation_data.action = act
         f0 = int(act.frame_start)
-        fmid = int((act.frame_start + act.frame_end) * 0.5)
+        f1 = int(act.frame_end)
         c0 = sample(f0)
-        cm = sample(fmid)
-        max_disp = max((a - b).length for a, b in zip(c0, cm))
-        # Extra peak sample for Attack_Lunge / Idle / Scream
-        for fp in (14, 18, 24, 30):
-            if act.frame_start < fp < act.frame_end:
-                cp = sample(fp)
-                max_disp = max(max_disp, max((a - b).length for a, b in zip(c0, cp)))
-        print(f"[ANIM CHECK] {act.name:18s}: frames {int(act.frame_start):2d}..{int(act.frame_end):2d} | max vertex disp = {max_disp:.3f} m")
+        max_disp = 0.0
+        for frac in (0.16, 0.25, 0.36, 0.50, 0.65, 0.78, 0.90, 1.0):
+            fp = max(f0 + 1, min(f1, int(round(f0 + (f1 - f0) * frac))))
+            cp = sample(fp)
+            max_disp = max(max_disp, max((a - b).length for a, b in zip(c0, cp)))
+        # Verify floor clearance (feet shouldn't sink far below Z = -0.06)
+        min_z = min(min(v.z for v in c0), min(v.z for v in sample(int((f0 + f1) * 0.5))))
+        print(f"[ANIM CHECK] {act.name:24s}: frames {f0:2d}..{f1:2d} ({f1-f0+1:2d}f) | max disp = {max_disp:.3f} m | min_z = {min_z:.3f} m")
         assert max_disp > 0.08, f"Action {act.name} barely deformed mesh ({max_disp:.4f}m)!"
 
     arm_obj.animation_data.action = None
@@ -2035,7 +2605,7 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
                 draw.line([(x0, 0), (x0, 720)], fill=(38, 60, 78), width=2)
             draw.rectangle([(x0 + 16, 16), (x0 + 122, 42)], fill=(12, 18, 26))
             draw.text((x0 + 26, 23), label, fill=(135, 225, 245))
-        draw.text((20, 692), "BLIND ACOUSTIC STALKER  //  2.35m  //  49 BONES (48 DEFORM)  //  6 CLIPS", fill=(135, 160, 175))
+        draw.text((20, 692), "BLIND ACOUSTIC STALKER  //  2.35m  //  57 BONES (56 DEFORM)  //  11 CLIPS", fill=(135, 160, 175))
         canvas.save(TURNAROUND_PNG)
     print(f"[RENDER] Saved turnaround: {TURNAROUND_PNG}")
 
@@ -2078,7 +2648,7 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
     bpy.ops.render.render(write_still=True)
     print(f"[RENDER] Saved dramatic close-up: {DRAMATIC_PNG}")
 
-    # --- 3. SKELETON & 4 ANIMATION KEYFRAMES PROOF (2x2 grid @ 1280x720, FULL body framed!) ---
+    # --- 3. SKELETON & 8 ANIMATION KEYFRAMES PROOF (4x2 grid @ 1600x900: 4 existing + 4 new!) ---
     clear_temp_except_floor()
     orig_mats = list(mesh_obj.data.materials)
     xray_mat = bpy.data.materials.new("_XRayStalker")
@@ -2092,13 +2662,19 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
     setup_world((0.015, 0.022, 0.032), 0.55)
     add_area_light(col, "SkKey",  (-2.8, -3.6, 3.4), (0, -0.1, 1.25), (0.95, 0.96, 1.0), 280.0, size=2.6)
     add_area_light(col, "SkRim",  ( 3.0,  2.6, 2.6), (0, -0.1, 1.25), (1.0, 0.25, 0.28), 210.0, size=2.0)
-    configure_render_engine(640, 360, samples=24)
+    configure_render_engine(400, 450, samples=20)
 
     anim_shots = [
-        ("Idle_Listen (f24)",   "Idle_Listen",  24, Vector((-3.6, -3.7, 1.72)), Vector((0.0, -0.15, 1.24)), 30.0),
-        ("Walk_Stalk (f14)",    "Walk_Stalk",   14, Vector(( 4.2, -3.0, 1.58)), Vector((0.0, -0.12, 1.18)), 30.0),
-        ("Scream_Alert (f24)",  "Scream_Alert", 24, Vector((-3.9, -3.8, 1.82)), Vector((0.0, -0.06, 1.38)), 28.0),
-        ("Attack_Lunge (f18)",  "Attack_Lunge", 18, Vector(( 4.1, -3.2, 1.62)), Vector((0.0, -0.35, 1.20)), 28.0),
+        # Top row: 4 core existing clips
+        ("Idle_Listen (f24)",          "Idle_Listen",            24, Vector((-3.6, -3.7, 1.72)), Vector((0.0, -0.15, 1.24)), 34.0),
+        ("Walk_Stalk (f14)",           "Walk_Stalk",             14, Vector(( 4.2, -3.0, 1.58)), Vector((0.0, -0.12, 1.18)), 34.0),
+        ("Scream_Alert (f24)",         "Scream_Alert",           24, Vector((-3.9, -3.8, 1.82)), Vector((0.0, -0.06, 1.38)), 32.0),
+        ("Attack_Lunge (f18)",         "Attack_Lunge",           18, Vector(( 4.1, -3.2, 1.62)), Vector((0.0, -0.35, 1.20)), 32.0),
+        # Bottom row: 4 NEW dramatic clips
+        ("Cutscene_PodBreakout (f62)", "Cutscene_PodBreakout",   62, Vector((-4.1, -4.2, 1.82)), Vector((0.0, -0.18, 1.32)), 30.0),
+        ("Cutscene_CorridorStalk (f22)", "Cutscene_CorridorStalk", 22, Vector(( 4.0, -3.4, 1.58)), Vector((0.0, -0.08, 1.18)), 33.0),
+        ("Cutscene_KillGrab (f44)",    "Cutscene_KillGrab",      44, Vector((-3.3, -4.4, 1.66)), Vector((0.0, -0.48, 1.24)), 30.0),
+        ("Stun_SonarRecoil (f18)",     "Stun_SonarRecoil",       18, Vector(( 3.9, -3.4, 1.62)), Vector((0.0,  0.18, 1.18)), 33.0),
     ]
     tmp_skel = []
     for idx, (label, aname, frame, cpos, tgt, lens) in enumerate(anim_shots):
@@ -2116,21 +2692,70 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
         tmp_skel.append((label, out_p))
 
     if HAS_PIL:
-        grid = Image.new("RGB", (1280, 720), (8, 11, 16))
+        grid = Image.new("RGB", (1600, 900), (8, 11, 16))
         draw = ImageDraw.Draw(grid)
         for idx, (label, path) in enumerate(tmp_skel):
+            im = Image.open(path).convert("RGB")
+            gx = (idx % 4) * 400
+            gy = (idx // 4) * 450
+            grid.paste(im, (gx, gy))
+            is_new = idx >= 4
+            draw.rectangle([(gx + 10, gy + 10), (gx + 235, gy + 34)], fill=(10, 18, 26))
+            draw.text((gx + 18, gy + 16), label, fill=(255, 165, 90) if is_new else (110, 240, 255))
+        for cx in (400, 800, 1200):
+            draw.line([(cx, 0), (cx, 900)], fill=(38, 95, 115), width=2)
+        draw.line([(0, 450), (1600, 450)], fill=(38, 95, 115), width=2)
+        draw.rectangle([(520, 864), (1080, 892)], fill=(10, 18, 26))
+        draw.text((542, 872), "57-BONE RIG (56 DEFORM)  //  11 CLIPS  //  IK GROUNDED FEET", fill=(160, 235, 255))
+        grid.save(SKEL_ANIMS_PNG)
+    print(f"[RENDER] Saved skeleton+anims sheet: {SKEL_ANIMS_PNG}")
+
+    # --- 4. NEW CUTSCENE & STUN SHOWCASE (2x2 @ 1280x720, real materials + horror lighting!) ---
+    mesh_obj.data.materials.clear()
+    for m in orig_mats:
+        mesh_obj.data.materials.append(m)
+    clear_temp_except_floor()
+    setup_world((0.010, 0.014, 0.022), 0.35)
+    add_area_light(col, "CtKey",   (-2.4, -3.5, 3.0), (0, -0.15, 1.30), (0.88, 0.94, 1.00), 220.0, size=2.0)
+    add_area_light(col, "CtCyan",  ( 2.8,  2.2, 2.7), (0, -0.10, 1.35), (0.16, 0.88, 1.00), 280.0, size=1.8)
+    add_area_light(col, "CtCrim",  (-2.6,  2.0, 2.2), (0, -0.10, 1.25), (1.00, 0.16, 0.20), 240.0, size=1.6)
+    configure_render_engine(640, 360, samples=24)
+
+    cut_shots = [
+        ("Cutscene_PodBreakout (f62 - Scream)",    "Cutscene_PodBreakout",   62, Vector((-2.9, -4.6, 1.58)), Vector((0.0, -0.18, 1.32)), 30.0),
+        ("Cutscene_CorridorStalk (f22 - Glide)",   "Cutscene_CorridorStalk", 22, Vector(( 2.9, -3.6, 1.48)), Vector((0.0, -0.06, 1.18)), 34.0),
+        ("Cutscene_KillGrab (f44 - Camera Lunge)", "Cutscene_KillGrab",      44, Vector((-1.7, -4.3, 1.62)), Vector((0.0, -0.55, 1.26)), 30.0),
+        ("Stun_SonarRecoil (f18 - Ears Covered)",  "Stun_SonarRecoil",       18, Vector(( 2.7, -3.5, 1.54)), Vector((0.0,  0.16, 1.20)), 32.0),
+    ]
+    tmp_cut = []
+    for idx, (label, aname, frame, cpos, tgt, lens) in enumerate(cut_shots):
+        arm_obj.animation_data.action = actions_by_name[aname]
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        cam = add_camera(col, f"CutCam_{idx}", cpos, tgt, lens)
+        scene.camera = cam
+        out_p = f"/tmp/stalker_cut_{idx}.png"
+        scene.render.filepath = out_p
+        bpy.ops.render.render(write_still=True)
+        bpy.data.objects.remove(cam, do_unlink=True)
+        tmp_cut.append((label, out_p))
+
+    if HAS_PIL:
+        grid = Image.new("RGB", (1280, 720), (8, 11, 16))
+        draw = ImageDraw.Draw(grid)
+        for idx, (label, path) in enumerate(tmp_cut):
             im = Image.open(path).convert("RGB")
             gx = (idx % 2) * 640
             gy = (idx // 2) * 360
             grid.paste(im, (gx, gy))
-            draw.rectangle([(gx + 12, gy + 12), (gx + 195, gy + 38)], fill=(10, 18, 26))
-            draw.text((gx + 22, gy + 19), label, fill=(110, 240, 255))
-        draw.line([(640, 0), (640, 720)], fill=(38, 95, 115), width=2)
-        draw.line([(0, 360), (1280, 360)], fill=(38, 95, 115), width=2)
-        draw.rectangle([(410, 686), (870, 712)], fill=(10, 18, 26))
-        draw.text((428, 693), "57-BONE ARTICULATED RIG  //  7 ANIMS  //  IK GROUNDED FEET", fill=(160, 235, 255))
-        grid.save(SKEL_ANIMS_PNG)
-    print(f"[RENDER] Saved skeleton+anims sheet: {SKEL_ANIMS_PNG}")
+            draw.rectangle([(gx + 12, gy + 12), (gx + 290, gy + 36)], fill=(12, 16, 22))
+            draw.text((gx + 20, gy + 18), label, fill=(255, 175, 100))
+        draw.line([(640, 0), (640, 720)], fill=(120, 50, 55), width=2)
+        draw.line([(0, 360), (1280, 360)], fill=(120, 50, 55), width=2)
+        draw.rectangle([(410, 686), (870, 712)], fill=(12, 16, 22))
+        draw.text((430, 693), "NEW CUTSCENE & STUN CLIPS  //  30 FPS  //  BLIND STALKER", fill=(255, 195, 130))
+        grid.save(CUTSCENE_ANIMS_PNG)
+    print(f"[RENDER] Saved cutscene/stun showcase: {CUTSCENE_ANIMS_PNG}")
 
     # Restore original materials, clean temp render collection & restore NLA
     mesh_obj.data.materials.clear()
@@ -2144,11 +2769,6 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
     reset_pose(arm_obj)
     arm_obj.animation_data.use_nla = True
     scene.frame_set(1)
-
-    for p in (TURNAROUND_PNG, DRAMATIC_PNG, SKEL_ANIMS_PNG):
-        dst = os.path.join(ARTIFACT_DIR, os.path.basename(p))
-        shutil.copy2(p, dst)
-        print(f"[RENDER] Copied to artifact dir: {dst}")
 
 
 # =============================================================================
@@ -2174,7 +2794,7 @@ def main():
     arm_obj = build_armature()
     unweighted, max_inf, max_sum_err = assign_anatomical_weights(mesh_obj, arm_obj, vert_regions)
 
-    print("[ANIM] Building 6 AAA animation clips with analytical digitigrade leg IK...")
+    print("[ANIM] Building 11 AAA animation clips with analytical digitigrade leg IK...")
     actions = build_all_animations(arm_obj)
     actions_by_name = {a.name: a for a in actions}
     verify_deformations(arm_obj, mesh_obj, actions)
@@ -2205,7 +2825,7 @@ def main():
     print(f"  Actions ({len(actions)}):        {[a.name for a in actions]}")
     print("=" * 72)
 
-    # Export rigged + 6-animation FBX
+    # Export rigged + 11-animation FBX
     bpy.ops.object.select_all(action='DESELECT')
     arm_obj.select_set(True)
     mesh_obj.select_set(True)
@@ -2228,12 +2848,27 @@ def main():
     )
     print(f"[EXPORT] Exported FBX: {OUTPUT_FBX} ({os.path.getsize(OUTPUT_FBX) / 1024:.1f} KB)")
 
-    # Render all 3 showcase PNGs
+    # Render all showcase PNGs
     render_all_proofs(arm_obj, mesh_obj, actions_by_name)
 
     # Save master .blend
     bpy.ops.wm.save_as_mainfile(filepath=OUTPUT_BLEND)
     print(f"[SAVE] Saved blend file: {OUTPUT_BLEND}")
+
+    # Verify exported FBX by re-importing into an empty scene
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=OUTPUT_FBX)
+    imp_arms = [o for o in bpy.data.objects if o.type == 'ARMATURE']
+    imp_meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+    imp_actions = sorted(bpy.data.actions, key=lambda a: a.name)
+    print("=" * 72)
+    print(f"[FBX VERIFY] Armatures: {len(imp_arms)}, Bones: {len(imp_arms[0].data.bones) if imp_arms else 0}, Meshes: {len(imp_meshes)}")
+    print(f"[FBX VERIFY] Imported Actions ({len(imp_actions)}):")
+    for a in imp_actions:
+        f0, f1 = int(round(a.frame_range[0])), int(round(a.frame_range[1]))
+        print(f"    - {a.name:36s} frames {f0:2d}..{f1:2d} ({f1-f0+1:2d}f)")
+    print("=" * 72)
+    assert len(imp_actions) >= 11, f"Expected >= 11 imported FBX actions, got {len(imp_actions)}"
 
 
 if __name__ == "__main__":

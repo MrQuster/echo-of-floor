@@ -6,9 +6,9 @@
 
 ![Главный коридор с циановой сонар-волной и Слухачом](Renders/final_corridor_sonar_preview.png)
 
-| Обзор этажа B4 (9 комнат, 60 пропсов) | Камера содержания №4 | «Слухач» (49 костей, 6 анимаций) |
+| Обзор этажа B4 (22 комнаты, 160 пропсов) | Камера содержания №4 | «Слухач» (57 костей, 11 анимаций) |
 |---|---|---|
-| ![Обзор этажа B4](Renders/final_overview_populated.png) | ![Камера содержания №4](Renders/final_containment_bay.png) | ![Слухач](Renders/stalker_dramatic.png) |
+| ![Обзор этажа B4](Renders/final_overview_populated.png) | ![Камера содержания №4](Renders/final_containment_bay.png) | ![Слухач](Renders/stalker_cutscene_anims.png) |
 
 ---
 
@@ -39,16 +39,25 @@ curl -fsSL https://raw.githubusercontent.com/MrQuster/echo-of-floor/main/install
 
 ---
 
-## Сюжет
+## Сюжет и кат-сцены (`v2.0.0`)
 
-Ночной инженер-акустик **Артём Соколов** оказывается заперт на обесточенном этаже **B4** после прорыва камеры содержания №4. Слепой акустический хищник **«Слухач» (Объект-04)** полностью лишён зрения, но его слуховые пластины улавливают малейшие звуки — и он даже научился ловить отражения ручного сонара.
+Ночной инженер-акустик **Артём Соколов** оказывается заперт на обесточенном этаже **B4** площадью **4 836 м²** (`78м × 62м`, **22 помещения**, сектора **A, B, C1 и C2**) после прорыва камеры содержания №4. Слепой акустический хищник **«Слухач» (Объект-04)** полностью лишён зрения, но его слуховые пластины улавливают малейшие звуки — и он даже научился ловить отражения ручного сонара. **Однако импульс сонара в упор (`≤ 5.2 м`) оглушает его на 2 секунды**, давая шанс вырваться из тупика.
 
-Чтобы разблокировать грузовой лифт и подняться на поверхность, Артёму необходимо в абсолютной темноте запустить **три силовых рубильника**:
-1. **Генераторная** (северо-западный блок)
-2. **Безэховая акустическая камера** (север)
-3. **Затопленный коллектор** (юго-восток)
+Чтобы разблокировать грузовой лифт и подняться на поверхность, Артёму необходимо в абсолютной темноте запустить **пять силовых рубильников**:
+1. **Генераторная** (сектор A, северо-запад)
+2. **Безэховая акустическая камера** (сектор A, север)
+3. **Затопленный коллектор** (сектор A, юго-восток)
+4. **Вспомогательная подстанция** (сектор B, север)
+5. **Глубокий затопленный коллектор (Sump)** (сектор C2, восток)
 
-По пути можно найти и прослушать **три аудиодневника д-ра Елены Морозовой** (пост охраны, безэховая лаборатория, камера сдерживания), раскрывающих природу «Слухача» и ключевую механику выживания.
+По пути можно найти и прослушать **пять аудиодневников д-ра Елены Морозовой** (пост охраны, безэховая лаборатория, камера содержания, криохранилище, медотсек), раскрывающих природу «Слухача» и механику оглушения сонаром.
+
+### Сюжетные кат-сцены в реальном времени (`CutsceneDirector.cs`)
+- **Интро-пробуждение:** плавный фокус камеры, стартовый сонар-импульс, вводные реплики комплекса и Артёма.
+- **Прорыв капсулы №4 (`Cutscene_PodBreakout`):** скриптовый триггер у камеры сдерживания.
+- **Силуэт в конце коридора (`Cutscene_CorridorStalk`):** 44-метровый северный коридор деконтаминации.
+- **Захват «Слухачом» (`Cutscene_KillGrab`):** кинематографический финал при поимке.
+- **Побег на лифте:** подъём камеры с леттербоксом и затемнением.
 
 ---
 
@@ -81,15 +90,15 @@ curl -fsSL https://raw.githubusercontent.com/MrQuster/echo-of-floor/main/install
 
 ## Озвучка (ElevenLabs, русский язык, модель `eleven_v4`)
 
-В проект встроены **10 озвученных реплик** (`Assets/Audio/VO/vo_01..vo_10.mp3`) и автоматическая система субтитров (`StoryManager` + `HorrorHUD`):
+В проект встроены **16 озвученных реплик** (`Assets/Audio/VO/vo_01..vo_16.mp3`) и автоматическая система субтитров (`StoryManager` + `HorrorHUD`):
 
 | Персонаж | Голос (ElevenLabs) | Роль / Реплики |
 |---|---|---|
-| **Комплекс «Кварц-4»** | MQ Launcher Voice 1 (`ru synthetic`) | Система оповещения (`vo_01`, `vo_08`) |
-| **Артём Соколов** | Dmitrii – Deep, Warm & Charismatic (`ru`) | Главный герой (`vo_02`, `vo_04`, `vo_06`, `vo_09`, `vo_10`) |
-| **Д-р Елена Морозова** | Nataliya Mikhaleva (`ru`) | 3 аудиодневника (`vo_03`, `vo_05`, `vo_07`) |
+| **Комплекс «Кварц-4»** | MQ Launcher Voice 1 (`ru synthetic`) | Система оповещения (`vo_01`, `vo_08`, `vo_16`) |
+| **Артём Соколов** | Dmitrii – Deep, Warm & Charismatic (`ru`) | Главный герой (`vo_02`, `vo_04`, `vo_06`, `vo_09`, `vo_10`, `vo_11`, `vo_12`, `vo_15`) |
+| **Д-р Елена Морозова** | Nataliya Mikhaleva (`ru`) | 5 аудиодневников (`vo_03`, `vo_05`, `vo_07`, `vo_13`, `vo_14`) |
 
-Плюс **13 процедурных SFX WAV** (`44.1 kHz`, 16-bit mono PCM) в `Assets/Audio/SFX/` (`sonar_ping`, `footstep_*`, `nut_clink`, `breaker_pull`, `power_surge_alarm`, `locker_creak`, `elevator_*`, `monster_*`, `ambient_drone`).
+Плюс **17 процедурных SFX WAV** (`44.1 kHz`, 16-bit mono PCM) в `Assets/Audio/SFX/` (`sonar_ping`, `footstep_*`, `nut_clink`, `breaker_pull`, `power_surge_alarm`, `locker_creak`, `elevator_*`, `monster_stomp`, `monster_screech`, `monster_breath_loop`, `monster_echolocate_click`, `monster_claw_scrape`, `monster_attack_slash`, `ambient_drone`).
 
 ---
 
@@ -97,16 +106,21 @@ curl -fsSL https://raw.githubusercontent.com/MrQuster/echo-of-floor/main/install
 
 Все модели созданы процедурно на Python (`bpy`/`bmesh`), проверены и экспортированы в `Assets/Models/`:
 
-- **Карта этажа B4 (`Assets/Models/Map/`):** `44м × 36м`, 9 комнат (+ западный проход) со стелс-петлями, **73 918 tris** геометрии, **1 644 tris** упрощённых коллайдеров (`FloorB4_Colliders.fbx`), 4 водные зоны (`FloorB4_WaterZones.fbx`), **78 встроенных Empty-якорей** (`Anchor_*`).
+- **Карта этажа B4 (`Assets/Models/Map/`):** `78м × 62м` (**4 836 м²**, в 3× больше v1.0!), **22 полностью связные комнаты** (все 73 проёма `>= 1.8м × 2.5м` проверены рейкастом), **176 536 tris** геометрии, **4 260 tris** упрощённых коллайдеров (`FloorB4_Colliders.fbx`), **8 водных зон** (`FloorB4_WaterZones.fbx`), **205 встроенных Empty-якорей** (`Anchor_*`: 5 рубильников, 16 шкафчиков, 28 точек патруля, 5 аудиодневников, 2 якоря кат-сцен, 138 пропсов).
 - **16 промышленных пропсов (`Assets/Models/Props/`):** всего **92 448 tris**, единая система пивотов (фронт `-Y` в Blender → `+Z` в Unity), интерактивные дочерние узлы (`LeverPivot`/`IndicatorLED`, `DoorPivot`, `DoorLeft`/`DoorRight`, `PulseRingLED`).
-- **«Слухач» (`Assets/Models/Creatures/BlindStalker.fbx`):** **21 180 tris**, **49-костный скелет** (48 deform + `Root`), **0 неназначенных вершин**, максимум **4 веса на вершину**, аналитический IK для дигитиградных ног и **6 анимаций @ 30fps**:
-  - `Idle_Listen` (3.0 с, цикл)
-  - `Walk_Stalk` (1.6 с, цикл)
-  - `Run_Chase` (0.8 с, цикл)
-  - `Attack_Lunge` (1.2 с)
-  - `Scream_Alert` (1.6 с)
-  - `Investigate_Sniff` (2.4 с, цикл)
-- **Финальная сборка в Blender:** `Blender/EchoOfFloor_CompleteScene.blend` (вся карта с расставленными пропсами и монстром) и рендеры в `Renders/`.
+- **«Слухач» (`Assets/Models/Creatures/BlindStalker.fbx`):** **24 492 tris**, **57-костный скелет** (56 deform + `Root`), **0 неназначенных вершин**, максимум **4 веса на вершину**, аналитический IK для дигитиградных ног и **11 анимаций @ 30fps**:
+  - `Idle_Listen` (3.00 с, цикл)
+  - `Walk_Stalk` (1.60 с, цикл)
+  - `Run_Chase` (0.80 с, цикл)
+  - `Attack_Lunge` (1.20 с)
+  - `Scream_Alert` (1.60 с)
+  - `Investigate_Sniff` (2.40 с, цикл)
+  - `Search_Sweep` (2.00 с, цикл)
+  - `Cutscene_PodBreakout` (3.00 с, кат-сцена прорыва капсулы)
+  - `Cutscene_CorridorStalk` (2.40 с, цикл, силуэт в коридоре)
+  - `Cutscene_KillGrab` (1.60 с, кат-сцена захвата)
+  - `Stun_SonarRecoil` (1.40 с, оглушение сонаром в упор)
+- **Финальная сборка в Blender:** `Blender/EchoOfFloor_CompleteScene.blend` (5.95 MB, **160 расставленных пропсов** и «Слухач» с 11 анимациями) и рендеры в `Renders/`.
 
 ---
 
@@ -114,7 +128,7 @@ curl -fsSL https://raw.githubusercontent.com/MrQuster/echo-of-floor/main/install
 
 - **8 бесшовных PBR-наборов (24 текстуры 512×512 в `Assets/Textures/PBR/`):** `ConcreteWall`, `ConcreteFloor`, `IndustrialMetal`, `RustyPipe`, `AcousticFoam`, `GrateMetal`, `WarningStripe`, `StalkerSkin` (`_BaseMap` sRGB + tangent-space `_BumpMap` + `_MaskMap` `R=Metallic / G=AO / B=Height / A=Smoothness`).
 - **Полноценный URP 14 PBR + 8 акустических волн (`SonarURP.shader`):** расчёт `UniversalFragmentPBR` с реальными `Point`/`Spot`-источниками, мягкими тенями (`Soft Shadows`, 2048/1024 shadow maps) и наложением многоволнового сонара с нормальной/детализированной модуляцией.
-- **Отражения в реальном времени:** **5 `ReflectionProbe` с `boxProjection = true`** (`Main Spine`, `Containment Bay`, `Anechoic Lab`, `Central Atrium`, `Flooded Tunnel`) + `GlossyEnvironmentReflection` и спекуляр-блики от динамических источников света в `SonarWaterURP.shader`.
+- **Отражения в реальном времени:** **9 `ReflectionProbe` с `boxProjection = true`** (`Main Spine`, `Containment Bay`, `Anechoic Lab`, `Central Atrium`, `Flooded Tunnel`, `North Decon Corridor`, `Cold Storage`, `West Transit Spine`, `Deep Flooded Sump`) + `GlossyEnvironmentReflection` и спекуляр-блики от динамических источников света в `SonarWaterURP.shader`.
 - **Атмосферное освещение:** аварийные светильники с миганием (`FlickeringLight.cs`, Perlin noise + редкие просадки питания), алый свет камеры №4, холодный циан безэховой камеры, тёплый янтарь у лифта и ручной `SpotLight` на сонаре игрока с мягкими тенями.
 
 ---
@@ -160,4 +174,4 @@ curl -fsSL https://raw.githubusercontent.com/MrQuster/echo-of-floor/main/install
 python3 /home/honey/EchoOfFloor/tools/verify_project.py
 ```
 
-Проверяются: 20/20 бинарных FBX, 13/13 PCM WAV, 10/10 ElevenLabs MP3, синтаксис и балансировка скобок всех 20 C# скриптов (runtime + Editor), совпадение глобалов шейдеров, оптимизации zero-GC/SRP, соответствие `StoryScript.json` ↔ VO ↔ сцена, соответствие 78 якорей `MapLayoutSpec.json` ↔ пропсы, корректность `manifest.json`, сцены, `.blend`-файлов и финальных рендеров.
+Проверяются: 20/20 бинарных FBX, 17/17 PCM WAV, 16/16 ElevenLabs MP3, 24/24 C# скриптов (runtime + Editor), 11/11 клипов анимаций, 5 рубильников и оглушение сонаром, совпадение глобалов шейдеров, оптимизации zero-GC/SRP, соответствие `StoryScript.json` ↔ VO ↔ сцена, соответствие 205 якорей `MapLayoutSpec.json` ↔ пропсы, корректность `manifest.json`, сцены, `.blend`-файлов и финальных рендеров.

@@ -185,7 +185,7 @@ def verify_vo_mp3():
         if ok:
             ok_count += 1
         check("VO", fname, ok, f"{size / 1024:.1f} KB, hdr={'OK' if valid_hdr else hdr.hex()}")
-    check("VO", "Summary 10/10 MP3 valid", ok_count == 10 and len(mp3s) == 10, f"{ok_count}/10")
+    check("VO", "Summary 16/16 MP3 valid", ok_count == 16 and len(mp3s) == 16, f"{ok_count}/16")
 
 
 def verify_cs_scripts():
@@ -212,7 +212,7 @@ def verify_cs_scripts():
         if ok:
             ok_count += 1
         check("C#", rel, ok, f"{bal_info}, ns={'OK' if has_ns else 'MISSING'}")
-    check("C#", "Summary >=17 C# scripts valid", len(cs_files) >= 17 and ok_count == len(cs_files), f"{ok_count}/{len(cs_files)}")
+    check("C#", "Summary >=23 C# scripts valid", len(cs_files) >= 23 and ok_count == len(cs_files), f"{ok_count}/{len(cs_files)}")
     return contents
 
 
@@ -260,7 +260,12 @@ def verify_optimizations(cs_contents):
     check("PBR", "ReflectionProbe setup in Builder", "ReflectionProbe" in builder and "boxProjection = true" in builder)
     check("PBR", "FlickeringLight script present", "Assets/Scripts/Core/FlickeringLight.cs" in cs_contents)
     check("PBR", "StalkerEffectsController present", "Assets/Scripts/AI/StalkerEffectsController.cs" in cs_contents)
-    check("PBR", "Search_Sweep 7th clip wired", "Search_Sweep" in builder)
+    check("PBR", "CutsceneDirector present", "Assets/Scripts/Story/CutsceneDirector.cs" in cs_contents)
+    check("PBR", "StoryEventTrigger present", "Assets/Scripts/Story/StoryEventTrigger.cs" in cs_contents)
+    for clip in ("Search_Sweep", "Cutscene_PodBreakout", "Cutscene_CorridorStalk", "Cutscene_KillGrab", "Stun_SonarRecoil"):
+        check("Anim", f"Clip {clip} wired in Builder", clip in builder)
+    check("Game", "5 breakers required", "breakersRequired\", 5" in builder and "breakersRequired = 5" in cs_contents.get("Assets/Scripts/Core/GameManager.cs", ""))
+    check("Game", "Point-blank Sonar Stun in AI", "TriggerSonarStun" in cs_contents.get("Assets/Scripts/AI/BlindMonsterAI.cs", ""))
     pbr_dir = os.path.join(ROOT, "Assets/Textures/PBR")
     pbr_count = len([f for f in os.listdir(pbr_dir) if f.endswith(".png")]) if os.path.isdir(pbr_dir) else 0
     check("PBR", "24 seamless PBR PNG textures", pbr_count == 24, f"{pbr_count}/24")
@@ -286,11 +291,11 @@ def verify_story_and_map_contracts(cs_contents):
             matched_vo += 1
         else:
             check("Story", f"MP3 for {l['id']}", False, l["audio_path"])
-    check("Story", "StoryScript <-> VO MP3 (10/10)", len(lines) == 10 and matched_vo == 10, f"{matched_vo}/{len(lines)}")
+    check("Story", "StoryScript <-> VO MP3 (16/16)", len(lines) == 16 and matched_vo == 16, f"{matched_vo}/{len(lines)}")
     check("Story", "SceneBuilder loads StoryScript.json", "StoryScript.json" in builder)
-    for log_id in ("vo_03_morozova_log1", "vo_05_morozova_log2", "vo_07_morozova_log3"):
+    for log_id in ("vo_03_morozova_log1", "vo_05_morozova_log2", "vo_07_morozova_log3", "vo_13_morozova_log4", "vo_14_morozova_log5"):
         check("Story", f"Builder AudioLog {log_id}", log_id in builder)
-    for ms_id in ("vo_01_pa_lockdown", "vo_02_artem_intro", "vo_04_artem_breaker1", "vo_06_artem_breaker2", "vo_08_pa_power_restored", "vo_09_artem_caught", "vo_10_artem_escape"):
+    for ms_id in ("vo_01_pa_lockdown", "vo_02_artem_intro", "vo_04_artem_breaker1", "vo_06_artem_breaker2", "vo_08_pa_power_restored", "vo_09_artem_caught", "vo_10_artem_escape", "vo_15_artem_breaker4", "vo_16_pa_sector_breach"):
         check("Story", f"StoryManager milestone {ms_id}", ms_id in story_mgr)
 
     # MapLayoutSpec.json <-> Props FBX <-> SceneBuilder prefixes
@@ -298,7 +303,7 @@ def verify_story_and_map_contracts(cs_contents):
     with open(map_spec_path, "r", encoding="utf-8") as f:
         mspec = json.load(f)
     anchors = mspec.get("anchors", [])
-    check("Map", "MapLayoutSpec anchor count == 78", len(anchors) == 78, f"count={len(anchors)}")
+    check("Map", "MapLayoutSpec anchor count >= 150", len(anchors) >= 150, f"count={len(anchors)}")
 
     missing_fbx = []
     for a in anchors:
@@ -330,11 +335,15 @@ def verify_project_and_blends():
     pv_txt = open(pv_path, "r", encoding="utf-8").read() if os.path.isfile(pv_path) else ""
     check("Project", "ProjectVersion.txt", "m_EditorVersion:" in pv_txt, pv_txt.splitlines()[0] if pv_txt else "missing")
 
-    # Floor01_ResearchWing.unity
+    # Floor01_ResearchWing.unity (supports both ForceText YAML and binary baked scenes)
     sc_path = os.path.join(ROOT, "Assets/Scenes/Floor01_ResearchWing.unity")
-    sc_txt = open(sc_path, "r", encoding="utf-8").read() if os.path.isfile(sc_path) else ""
-    sc_ok = sc_txt.startswith("%YAML 1.1") and "Main Camera" in sc_txt and "GameManager" in sc_txt
-    check("Project", "Floor01_ResearchWing.unity", sc_ok, f"{len(sc_txt)} bytes")
+    if os.path.isfile(sc_path):
+        sc_raw = open(sc_path, "rb").read()
+        sc_txt = sc_raw.decode("utf-8", errors="ignore")
+        sc_ok = (len(sc_raw) > 50_000 and ("Main Camera" in sc_txt or "GameManager" in sc_txt)) or (sc_txt.startswith("%YAML 1.1") and "Main Camera" in sc_txt and "GameManager" in sc_txt)
+        check("Project", "Floor01_ResearchWing.unity", sc_ok, f"{len(sc_raw)} bytes")
+    else:
+        check("Project", "Floor01_ResearchWing.unity", False, "missing")
 
     # Blend files
     for bf in ("EchoOfFloor_Map.blend", "EchoOfFloor_Props.blend", "EchoOfFloor_Stalker.blend", "EchoOfFloor_CompleteScene.blend"):

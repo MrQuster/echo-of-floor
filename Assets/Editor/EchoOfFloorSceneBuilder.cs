@@ -143,7 +143,7 @@ namespace EchoOfFloor.Editor
                 PlayerBundle playerBundle = BuildPlayer(playerSpawn, matWorld, matCyan, nutPrefab, audioBank);
 
                 // 4. Collect Waypoints & Build Monster + Animator Controller
-                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Generating BlindStalker Animator (6 clips)...", 0.54f);
+                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Generating BlindStalker Animator (11 clips)...", 0.54f);
                 foreach (var kv in anchors.OrderBy(k => k.Key))
                 {
                     if (kv.Key.StartsWith("Anchor_Waypoint_"))
@@ -186,18 +186,27 @@ namespace EchoOfFloor.Editor
                     }
                 }
 
-                // 6. Core Systems: GameManager, StoryManager (10 ElevenLabs VO), 3 AudioLogPickups, HorrorHUD
-                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Wiring StoryManager & 10 ElevenLabs VO lines...", 0.78f);
+                // 6. Core Systems: GameManager, StoryManager (16 ElevenLabs VO), 5 AudioLogPickups, CutsceneDirector, HorrorHUD
+                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Wiring StoryManager (16 VO), Cutscenes & 5 AudioLogs...", 0.78f);
                 GameObject systemsRoot = new GameObject("GameSystems");
                 GameManager gm = systemsRoot.AddComponent<GameManager>();
-                SetSerialized(gm, "breakersRequired", 3);
+                SetSerialized(gm, "breakersRequired", 5);
                 SetSerialized(gm, "alarmOrigin", elevatorAnchor != null ? elevatorAnchor : playerBundle.root.transform);
-                SetSerialized(gm, "powerSurgeWaveRadius", 48f);
+                SetSerialized(gm, "powerSurgeWaveRadius", 72f);
                 SetSerialized(gm, "audioBank", audioBank);
                 SetSerialized(gm, "player", playerBundle.controller);
 
                 StoryManager storyMgr = BuildStoryManager(systemsRoot.transform);
                 PlaceAudioLogStations(anchors, interactablesParent, matWorld, matAmber, audioBank);
+                BuildCutsceneDirectorAndTriggers(
+                    systemsRoot.transform,
+                    interactablesParent,
+                    anchors,
+                    playerBundle,
+                    monsterAi,
+                    storyMgr,
+                    audioBank,
+                    elevatorAnchor);
 
                 GameObject hudGo = new GameObject("HorrorHUD");
                 hudGo.transform.SetParent(systemsRoot.transform, false);
@@ -236,9 +245,9 @@ namespace EchoOfFloor.Editor
                         "Сцена Floor01_ResearchWing.unity успешно собрана!\n\n" +
                         $"• Якорей обработано: {anchors.Count}\n" +
                         $"• Точек патруля: {waypoints.Count}\n" +
-                        "• 13 SFX в HorrorAudioBank\n" +
-                        "• 10 реплик ElevenLabs в StoryManager + 3 диктофона\n" +
-                        "• 6 клипов анимаций BlindStalker\n\n" +
+                        "• 17 SFX в HorrorAudioBank\n" +
+                        "• 16 реплик ElevenLabs в StoryManager + 5 диктофонов\n" +
+                        "• 11 клипов анимаций BlindStalker + CutsceneDirector\n\n" +
                         "Нажмите Play для запуска!",
                         "Отлично");
                 }
@@ -318,7 +327,7 @@ namespace EchoOfFloor.Editor
             }
 
             urp.useSRPBatcher = true;
-            urp.shadowDistance = 24f;
+            urp.shadowDistance = 30f;
             urp.supportsHDR = true;
             urp.msaaSampleCount = 4;
             urp.maxAdditionalLightsCount = 8;
@@ -656,6 +665,8 @@ namespace EchoOfFloor.Editor
             public PlayerInteractor interactor;
             public DistractionThrower thrower;
             public SonarWaveManager sonar;
+            public Transform cameraPivot;
+            public Camera camera;
         }
 
         private static PlayerBundle BuildPlayer(Transform spawn, Material matWorld, Material matCyan, GameObject nutPrefab, HorrorAudioBank audioBank)
@@ -683,7 +694,7 @@ namespace EchoOfFloor.Editor
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
             cam.nearClipPlane = 0.08f;
-            cam.farClipPlane = 75f;
+            cam.farClipPlane = 95f;
             cam.fieldOfView = 68f;
             camGo.AddComponent<AudioListener>();
 
@@ -752,7 +763,9 @@ namespace EchoOfFloor.Editor
                 controller = pc,
                 interactor = pi,
                 thrower = dt,
-                sonar = swm
+                sonar = swm,
+                cameraPivot = camGo.transform,
+                camera = cam
             };
         }
 
@@ -769,6 +782,10 @@ namespace EchoOfFloor.Editor
             controller.AddParameter("Listen", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Scream", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Stun", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("CutsceneBreakout", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("CutsceneStalk", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("KillGrab", AnimatorControllerParameterType.Trigger);
 
             Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
             UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(MonsterFbx);
@@ -791,6 +808,10 @@ namespace EchoOfFloor.Editor
             AnimatorState sSearch = AddAnimState(sm, "Search_Sweep", FindClip(clips, "Search_Sweep"), new Vector3(260, -140));
             AnimatorState sScream = AddAnimState(sm, "Scream_Alert", FindClip(clips, "Scream_Alert"), new Vector3(520, -100));
             AnimatorState sAttack = AddAnimState(sm, "Attack_Lunge", FindClip(clips, "Attack_Lunge"), new Vector3(260, 260));
+            AnimatorState sStun = AddAnimState(sm, "Stun_SonarRecoil", FindClip(clips, "Stun_SonarRecoil"), new Vector3(520, 280));
+            AnimatorState sPodBreakout = AddAnimState(sm, "Cutscene_PodBreakout", FindClip(clips, "Cutscene_PodBreakout"), new Vector3(760, -120));
+            AnimatorState sCorridorStalk = AddAnimState(sm, "Cutscene_CorridorStalk", FindClip(clips, "Cutscene_CorridorStalk"), new Vector3(760, 20));
+            AnimatorState sKillGrab = AddAnimState(sm, "Cutscene_KillGrab", FindClip(clips, "Cutscene_KillGrab"), new Vector3(760, 160));
             sm.defaultState = sIdle;
 
             // Core locomotion transitions
@@ -835,8 +856,45 @@ namespace EchoOfFloor.Editor
             aToIdle.exitTime = 0.92f;
             aToIdle.duration = 0.18f;
 
+            // AnyState triggers for Stun_SonarRecoil & 3 Cutscene clips
+            AnimatorStateTransition tStun = sm.AddAnyStateTransition(sStun);
+            tStun.hasExitTime = false;
+            tStun.duration = 0.08f;
+            tStun.canTransitionToSelf = false;
+            tStun.AddCondition(AnimatorConditionMode.If, 0f, "Stun");
+            AnimatorStateTransition stToSearch = sStun.AddTransition(sSearch);
+            stToSearch.hasExitTime = true;
+            stToSearch.exitTime = 0.95f;
+            stToSearch.duration = 0.18f;
+
+            AnimatorStateTransition tPod = sm.AddAnyStateTransition(sPodBreakout);
+            tPod.hasExitTime = false;
+            tPod.duration = 0.06f;
+            tPod.canTransitionToSelf = false;
+            tPod.AddCondition(AnimatorConditionMode.If, 0f, "CutsceneBreakout");
+            AnimatorStateTransition podToIdle = sPodBreakout.AddTransition(sIdle);
+            podToIdle.hasExitTime = true;
+            podToIdle.exitTime = 0.96f;
+            podToIdle.duration = 0.2f;
+
+            AnimatorStateTransition tCorridor = sm.AddAnyStateTransition(sCorridorStalk);
+            tCorridor.hasExitTime = false;
+            tCorridor.duration = 0.12f;
+            tCorridor.canTransitionToSelf = false;
+            tCorridor.AddCondition(AnimatorConditionMode.If, 0f, "CutsceneStalk");
+            AnimatorStateTransition corToIdle = sCorridorStalk.AddTransition(sIdle);
+            corToIdle.hasExitTime = true;
+            corToIdle.exitTime = 0.96f;
+            corToIdle.duration = 0.2f;
+
+            AnimatorStateTransition tKill = sm.AddAnyStateTransition(sKillGrab);
+            tKill.hasExitTime = false;
+            tKill.duration = 0.05f;
+            tKill.canTransitionToSelf = false;
+            tKill.AddCondition(AnimatorConditionMode.If, 0f, "KillGrab");
+
             EditorUtility.SetDirty(controller);
-            Debug.Log($"[EchoOfFloor] BlindStalker.controller built with {clips.Count}/7 FBX clips: {string.Join(", ", clips.Keys)}");
+            Debug.Log($"[EchoOfFloor] BlindStalker.controller built with {clips.Count}/11 FBX clips: {string.Join(", ", clips.Keys)}");
             return controller;
         }
 
@@ -894,6 +952,7 @@ namespace EchoOfFloor.Editor
             agent.angularSpeed = 240f;
             agent.acceleration = 14f;
             agent.stoppingDistance = 0.8f;
+            agent.enabled = false; // Enabled in BlindMonsterAI.Start() after NavMeshSurface.OnEnable() loads Floor01_ResearchWing_NavMesh.asset
 
             CapsuleCollider cap = monster.GetComponent<CapsuleCollider>();
             if (cap == null) cap = monster.AddComponent<CapsuleCollider>();
@@ -1173,27 +1232,108 @@ namespace EchoOfFloor.Editor
             Material matWorld, Material matAmber, HorrorAudioBank bank)
         {
             // 1. Security Desk -> vo_03_morozova_log1
+            Transform log1 = GetAnchor(anchors, "Anchor_StoryLog_01");
             SpawnAudioLog("AudioLog_01_Security",
-                GetAnchor(anchors, "Anchor_Prop_SecurityDesk_01"),
-                new Vector3(0.45f, 0.84f, 0.0f),
+                log1 != null ? log1 : GetAnchor(anchors, "Anchor_Prop_SecurityDesk_01"),
+                log1 != null ? new Vector3(0f, 0.04f, 0f) : new Vector3(0.45f, 0.84f, 0.0f),
                 "vo_03_morozova_log1", "Запись д-ра Морозовой #1",
                 parent, matWorld, matAmber, bank);
 
             // 2. Anechoic Lab Bench -> vo_05_morozova_log2
+            Transform log2 = GetAnchor(anchors, "Anchor_StoryLog_02");
             SpawnAudioLog("AudioLog_02_Anechoic",
-                GetAnchor(anchors, "Anchor_Prop_LabBench_02"),
-                new Vector3(-0.35f, 0.92f, 0.0f),
+                log2 != null ? log2 : GetAnchor(anchors, "Anchor_Prop_LabBench_02"),
+                log2 != null ? new Vector3(0f, 0.04f, 0f) : new Vector3(-0.35f, 0.92f, 0.0f),
                 "vo_05_morozova_log2", "Запись д-ра Морозовой #2",
                 parent, matWorld, matAmber, bank);
 
             // 3. Containment Cryo Bay -> vo_07_morozova_log3
-            Transform log3Anchor = GetAnchor(anchors, "Anchor_Prop_SupplyCrate_07");
-            if (log3Anchor == null) log3Anchor = GetAnchor(anchors, "Anchor_MonsterSpawn");
+            Transform log3 = GetAnchor(anchors, "Anchor_StoryLog_03");
             SpawnAudioLog("AudioLog_03_Containment",
-                log3Anchor,
+                log3 != null ? log3 : GetAnchor(anchors, "Anchor_MonsterSpawn"),
                 new Vector3(0.0f, 0.72f, 0.0f),
                 "vo_07_morozova_log3", "Запись д-ра Морозовой #3",
                 parent, matWorld, matAmber, bank);
+
+            // 4. Cold Storage (Sector B) -> vo_13_morozova_log4
+            Transform log4 = GetAnchor(anchors, "Anchor_StoryLog_04");
+            SpawnAudioLog("AudioLog_04_ColdStorage",
+                log4 != null ? log4 : GetAnchor(anchors, "Anchor_Waypoint_16"),
+                new Vector3(0.0f, log4 != null ? 0.04f : 0.72f, 0.0f),
+                "vo_13_morozova_log4", "Запись д-ра Морозовой #4",
+                parent, matWorld, matAmber, bank);
+
+            // 5. Medical Infirmary (Sector C1) -> vo_14_morozova_log5
+            Transform log5 = GetAnchor(anchors, "Anchor_StoryLog_05");
+            SpawnAudioLog("AudioLog_05_MedicalInfirmary",
+                log5 != null ? log5 : GetAnchor(anchors, "Anchor_Waypoint_21"),
+                new Vector3(0.0f, log5 != null ? 0.04f : 0.72f, 0.0f),
+                "vo_14_morozova_log5", "Запись д-ра Морозовой #5",
+                parent, matWorld, matAmber, bank);
+        }
+
+        private static void BuildCutsceneDirectorAndTriggers(
+            Transform systemsParent,
+            Transform interactablesParent,
+            Dictionary<string, Transform> anchors,
+            PlayerBundle playerBundle,
+            BlindMonsterAI monsterAi,
+            StoryManager storyMgr,
+            HorrorAudioBank audioBank,
+            Transform elevatorAnchor)
+        {
+            Transform podAnchor = GetAnchor(anchors, "Anchor_Cutscene_PodBreach");
+            Transform corridorAnchor = GetAnchor(anchors, "Anchor_Cutscene_CorridorSighting");
+
+            GameObject cdGo = new GameObject("CutsceneDirector");
+            cdGo.transform.SetParent(systemsParent, false);
+            CutsceneDirector director = cdGo.AddComponent<CutsceneDirector>();
+            director.SetReferences(
+                playerBundle.controller,
+                playerBundle.cameraPivot,
+                playerBundle.camera,
+                monsterAi,
+                storyMgr,
+                audioBank,
+                podAnchor,
+                corridorAnchor,
+                elevatorAnchor);
+
+            // 1. Containment Pod Breach trigger near Bay doorway
+            Transform podTrigRef = GetAnchor(anchors, "Anchor_Waypoint_10");
+            SpawnStoryTrigger("Trigger_PodBreach", podTrigRef != null ? podTrigRef : podAnchor,
+                new Vector3(4.2f, 3.0f, 4.2f), StoryEventType.PodBreachCutscene, podAnchor, podAnchor, "vo_11_artem_pod_breach", interactablesParent);
+
+            // 2. North Decon Corridor sighting trigger looking west down 44m corridor
+            Transform corTrigRef = GetAnchor(anchors, "Anchor_Waypoint_14");
+            SpawnStoryTrigger("Trigger_CorridorSighting", corTrigRef != null ? corTrigRef : corridorAnchor,
+                new Vector3(4.8f, 3.2f, 4.8f), StoryEventType.CorridorSightingCutscene, corridorAnchor, corridorAnchor, "vo_12_artem_corridor_sighting", interactablesParent);
+
+            // 3. Sector B alert volume near east end of North Corridor
+            Transform secBRef = GetAnchor(anchors, "Anchor_Waypoint_15");
+            SpawnStoryTrigger("Trigger_SectorB_Breach", secBRef,
+                new Vector3(5.0f, 3.2f, 5.0f), StoryEventType.SectorBreachAlert, null, null, "vo_16_pa_sector_breach", interactablesParent);
+
+            Debug.Log("[EchoOfFloor] CutsceneDirector + 3 StoryEventTrigger zones wired.");
+        }
+
+        private static void SpawnStoryTrigger(string name, Transform refAnchor, Vector3 size,
+            StoryEventType type, Transform stageAnchor, Transform lookTarget, string voId, Transform parent)
+        {
+            if (refAnchor == null)
+                return;
+
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = refAnchor.position + Vector3.up * (size.y * 0.5f);
+            go.layer = 2; // Ignore Raycast
+
+            BoxCollider bc = go.AddComponent<BoxCollider>();
+            bc.size = size;
+            bc.isTrigger = true;
+
+            StoryEventTrigger trig = go.AddComponent<StoryEventTrigger>();
+            trig.Configure(type, stageAnchor, lookTarget, voId);
         }
 
         private static void SpawnAudioLog(string name, Transform refAnchor, Vector3 localOffset,
@@ -1326,22 +1466,36 @@ namespace EchoOfFloor.Editor
                 flickCount++;
             }
 
-            // Key dramatic room accents
+            // Key dramatic room accents (Sector A + B + C1 + C2)
             AddRoomPointLight("Light_ContainmentRed", lightRoot, GetAnchor(anchors, "Anchor_MonsterSpawn"),
                 new Vector3(0f, 2.75f, 0f), new Color(1.0f, 0.12f, 0.14f), 4.2f, 13.5f, true);
             AddRoomPointLight("Light_AnechoicCyan", lightRoot, GetAnchor(anchors, "Anchor_Prop_AnechoicDish_01"),
                 new Vector3(0f, 2.7f, 0f), new Color(0.18f, 0.80f, 1.0f), 2.8f, 12.0f, true);
             AddRoomPointLight("Light_ElevatorAmber", lightRoot, GetAnchor(anchors, "Anchor_Elevator"),
                 new Vector3(0f, 2.5f, 1.4f), new Color(1.0f, 0.65f, 0.20f), 3.0f, 10.0f, false);
+            AddRoomPointLight("Light_NorthDeconCyan", lightRoot, GetAnchor(anchors, "Anchor_Waypoint_14"),
+                new Vector3(0f, 2.7f, 0f), new Color(0.16f, 0.78f, 1.0f), 2.6f, 16.0f, false);
+            AddRoomPointLight("Light_ColdStorageBlue", lightRoot, GetAnchor(anchors, "Anchor_Waypoint_16"),
+                new Vector3(0f, 2.6f, 0f), new Color(0.24f, 0.68f, 1.0f), 2.5f, 13.0f, false);
+            AddRoomPointLight("Light_SubstationAmber", lightRoot, GetAnchor(anchors, "Anchor_Breaker_04"),
+                new Vector3(0f, 1.4f, 1.5f), new Color(1.0f, 0.62f, 0.18f), 2.6f, 12.0f, false);
+            AddRoomPointLight("Light_DeepSumpGreen", lightRoot, GetAnchor(anchors, "Anchor_Breaker_05"),
+                new Vector3(0f, 1.4f, 1.8f), new Color(0.18f, 0.90f, 0.68f), 2.8f, 15.0f, false);
+            AddRoomPointLight("Light_MedicalInfirmary", lightRoot, GetAnchor(anchors, "Anchor_Waypoint_21"),
+                new Vector3(0f, 2.6f, 0f), new Color(0.75f, 0.88f, 1.0f), 2.3f, 12.0f, false);
 
-            // 5 box-projected real-time Reflection Probes for crisp wet concrete & metallic PBR reflections
+            // 9 box-projected real-time Reflection Probes covering ALL 3 sectors (A, B, C1, C2)
             CreateReflectionProbe("Probe_MainSpine", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_06"), new Vector3(24f, 4.0f, 6.5f));
             CreateReflectionProbe("Probe_ContainmentBay", probeRoot, GetAnchor(anchors, "Anchor_MonsterSpawn"), new Vector3(13f, 4.0f, 13f));
             CreateReflectionProbe("Probe_AnechoicLab", probeRoot, GetAnchor(anchors, "Anchor_Prop_AnechoicDish_01"), new Vector3(16f, 4.0f, 12f));
             CreateReflectionProbe("Probe_CentralAtrium", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_04"), new Vector3(12f, 4.0f, 11f));
             CreateReflectionProbe("Probe_FloodedTunnel", probeRoot, GetAnchor(anchors, "Anchor_WaterZone_03"), new Vector3(16f, 4.0f, 7.5f));
+            CreateReflectionProbe("Probe_NorthDeconCorridor", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_14"), new Vector3(44f, 4.0f, 5.5f));
+            CreateReflectionProbe("Probe_ColdStorage", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_16"), new Vector3(20f, 4.0f, 12f));
+            CreateReflectionProbe("Probe_WestTransitSpine", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_19"), new Vector3(7f, 4.0f, 36f));
+            CreateReflectionProbe("Probe_DeepFloodedSump", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_26"), new Vector3(14f, 4.5f, 36f));
 
-            Debug.Log($"[EchoOfFloor] PBR lighting built: {flickCount} bulkhead lights ({shadowBudget} soft-shadowed) + 3 hero room lights + 5 box-projected ReflectionProbes.");
+            Debug.Log($"[EchoOfFloor] PBR lighting built: {flickCount} bulkhead lights ({shadowBudget} soft-shadowed) + 8 hero room lights + 9 box-projected ReflectionProbes.");
         }
 
         private static void AddRoomPointLight(string name, Transform parent, Transform anchor, Vector3 offset,
@@ -1404,6 +1558,12 @@ namespace EchoOfFloor.Editor
             // Containment Cryo Bay: metallic hangar resonance
             CreateReverbZone("Reverb_ContainmentBay", root,
                 GetAnchor(anchors, "Anchor_MonsterSpawn"), AudioReverbPreset.Hangar, 5.0f, 11.0f);
+
+            // Sector B Cold Storage & Sector C2 Deep Flooded Sump
+            CreateReverbZone("Reverb_ColdStorage", root,
+                GetAnchor(anchors, "Anchor_Waypoint_16"), AudioReverbPreset.PaddedCell, 6.0f, 14.0f);
+            CreateReverbZone("Reverb_DeepFloodedSump", root,
+                GetAnchor(anchors, "Anchor_Waypoint_26"), AudioReverbPreset.Cave, 7.5f, 18.0f);
         }
 
         private static AudioReverbZone CreateReverbZone(string name, Transform parent, Transform anchor,
@@ -1446,6 +1606,8 @@ namespace EchoOfFloor.Editor
                 EditorApplication.Exit(ok ? 0 : 1);
         }
 
+        private const string NavMeshDataPath = "Assets/Scenes/Floor01_ResearchWing_NavMesh.asset";
+
         private static void TryBuildNavMesh()
         {
             Type navSurfaceType = Type.GetType("Unity.AI.Navigation.NavMeshSurface, Unity.AI.Navigation");
@@ -1455,7 +1617,10 @@ namespace EchoOfFloor.Editor
                 return;
             }
 
+            Physics.SyncTransforms();
+
             GameObject go = new GameObject("NavMeshSurface_FloorB4");
+            go.transform.SetSiblingIndex(0);
             Component surface = go.AddComponent(navSurfaceType);
 
             // Use PhysicsColliders (FloorB4_Colliders + prop box colliders) and exclude Player/Monster/Viewmodel layers
@@ -1472,6 +1637,33 @@ namespace EchoOfFloor.Editor
 
             MethodInfo buildMethod = navSurfaceType.GetMethod("BuildNavMesh", Type.EmptyTypes);
             buildMethod?.Invoke(surface, null);
+
+            PropertyInfo navDataProp = navSurfaceType.GetProperty("navMeshData");
+            UnityEngine.AI.NavMeshData data = navDataProp?.GetValue(surface) as UnityEngine.AI.NavMeshData;
+            if (data != null)
+            {
+                if (AssetDatabase.LoadAssetAtPath<UnityEngine.AI.NavMeshData>(NavMeshDataPath) != null)
+                    AssetDatabase.DeleteAsset(NavMeshDataPath);
+
+                AssetDatabase.CreateAsset(data, NavMeshDataPath);
+                AssetDatabase.SaveAssets();
+
+                UnityEngine.AI.NavMeshData persisted = AssetDatabase.LoadAssetAtPath<UnityEngine.AI.NavMeshData>(NavMeshDataPath);
+                navDataProp.SetValue(surface, persisted);
+                EditorUtility.SetDirty(surface);
+            }
+
+            UnityEngine.AI.NavMeshTriangulation tri = UnityEngine.AI.NavMesh.CalculateTriangulation();
+            int triCount = tri.indices != null ? tri.indices.Length / 3 : 0;
+            int vertCount = tri.vertices != null ? tri.vertices.Length : 0;
+            Debug.Log($"[EchoOfFloor] NavMesh baked & persisted to {NavMeshDataPath}: {vertCount} verts, {triCount} tris");
+
+            if (data == null || triCount == 0)
+            {
+                Debug.LogError($"[EchoOfFloor] NavMesh bake failed or produced 0 triangles (data={(data != null ? "OK" : "NULL")}, tris={triCount}).");
+                if (Application.isBatchMode)
+                    throw new InvalidOperationException("NavMesh bake produced 0 triangles");
+            }
         }
 
         private static void RegisterSceneInBuildSettings(string scenePath)
