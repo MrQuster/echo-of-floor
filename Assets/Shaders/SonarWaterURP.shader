@@ -1,0 +1,197 @@
+Shader "EchoOfFloor/SonarWaterURP"
+{
+    Properties
+    {
+        _BaseColor ("Water Dark Tint", Color) = (0.006, 0.020, 0.038, 0.72)
+        _RippleFrequency ("Ripple Frequency", Range(2.0, 20.0)) = 9.0
+        _RippleSpeed ("Ripple Speed", Range(0.5, 10.0)) = 4.2
+        _SpecularPower ("Specular Power", Range(8.0, 128.0)) = 48.0
+        _CloseRimRadius ("Player Close Rim Radius", Range(0.5, 4.0)) = 1.9
+        _CloseRimStrength ("Player Close Rim Strength", Range(0.0, 1.0)) = 0.35
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Transparent"
+            "RenderPipeline" = "UniversalPipeline"
+            "Queue" = "Transparent"
+            "IgnoreProjector" = "True"
+        }
+
+        Pass
+        {
+            Name "SonarWaterForward"
+            Tags { "LightMode" = "UniversalForward" }
+
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 3.5
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            #define MAX_SONAR_WAVES 8
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+                float _RippleFrequency;
+                float _RippleSpeed;
+                float _SpecularPower;
+                float _CloseRimRadius;
+                float _CloseRimStrength;
+            CBUFFER_END
+
+            // Global acoustic wave state updated every frame by SonarWaveManager.cs
+            float4 _SonarOrigins[MAX_SONAR_WAVES];
+            float4 _SonarParams[MAX_SONAR_WAVES];
+            int _SonarCount;
+            float3 _PlayerPos;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS   : TEXCOORD1;
+                float2 uv         : TEXCOORD2;
+                float  fogFactor  : TEXCOORD3;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            float3 GetWaveColor(float waveType)
+            {
+                if (waveType < 0.5)
+                    return float3(0.14, 0.90, 1.00);
+                if (waveType < 1.5)
+                    return float3(1.00, 0.68, 0.18);
+                if (waveType < 2.5)
+                    return float3(1.00, 0.14, 0.20);
+                return float3(1.00, 0.86, 0.26);
+            }
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
+                VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS);
+
+                output.positionCS = posInputs.positionCS;
+                output.positionWS = posInputs.positionWS;
+                output.normalWS = normInputs.normalWS;
+                output.uv = input.uv;
+                output.fogFactor = ComputeFogFactor(posInputs.positionCS.z);
+                return output;
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                float t = _Time.y;
+                float2 pXZ = input.positionWS.xz;
+
+                // Subtle idle water micro-shimmer normal perturbation
+                float idleA = sin(pXZ.x * 5.2 + t * 1.4) * cos(pXZ.y * 4.7 - t * 1.1);
+                float idleB = cos(pXZ.x * 7.8 - t * 1.9) * sin(pXZ.y * 6.5 + t * 1.3);
+                float3 perturbedNormal = normalize(input.normalWS + float3(idleA, 0.0, idleB) * 0.035);
+
+                float3 viewDirWS = normalize(GetWorldSpaceViewDir(input.positionWS));
+                float fresnel = pow(1.0 - saturate(dot(perturbedNormal, viewDirWS)), 3.0);
+
+                // Edge glow around puddle UV perimeter
+                float edgeDist = min(min(input.uv.x, 1.0 - input.uv.x), min(input.uv.y, 1.0 - input.uv.y));
+                float edgeRim = 1.0 - smoothstep(0.0, 0.14, edgeDist);
+
+                float3 finalColor = _BaseColor.rgb;
+                float finalAlpha = _BaseColor.a;
+
+                // Close-range player proximity shimmer so water puddles warn players nearby
+                float playerDist = distance(input.positionWS, _PlayerPos);
+                float closeFade = 1.0 - smoothstep(0.2, _CloseRimRadius, playerDist);
+                float playerRipple = 0.5 + 0.5 * sin(playerDist * 14.0 - t * 4.5);
+                finalColor += float3(0.10, 0.45, 0.62) * closeFade * (0.25 + fresnel * 0.9 + edgeRim * 0.6) * (0.65 + 0.35 * playerRipple) * _CloseRimStrength;
+
+                int count = clamp(_SonarCount, 0, MAX_SONAR_WAVES);
+
+                [loop]
+                for (int i = 0; i < count; i++)
+                {
+                    float4 originRadius = _SonarOrigins[i];
+                    float4 params = _SonarParams[i];
+
+                    float currentRadius = originRadius.w;
+                    float maxRadius = max(params.x, 0.01);
+                    float intensity = saturate(params.y);
+                    float waveWidth = max(params.z, 0.25);
+
+                    if (intensity <= 0.001 || currentRadius <= 0.001)
+                        continue;
+
+                    // Squared-distance early-out skips sqrt() outside the ripple shell
+                    float2 deltaXZ = pXZ - originRadius.xz;
+                    float outerBound = currentRadius + 0.6;
+                    float distSq = dot(deltaXZ, deltaXZ);
+                    if (distSq > outerBound * outerBound)
+                        continue;
+
+                    float trailWidth = waveWidth * 4.6;
+                    float innerBound = max(0.0, currentRadius - trailWidth);
+                    if (distSq < innerBound * innerBound)
+                        continue;
+
+                    float dist = sqrt(distSq);
+                    float2 dirXZ = deltaXZ / max(dist, 0.001);
+                    float behindFront = currentRadius - dist;
+
+                    float distFade = 1.0 - smoothstep(maxRadius * 0.55, maxRadius, dist);
+                    float weight = intensity * distFade;
+                    float3 waveCol = GetWaveColor(params.w);
+
+                    // Concentric animated sinusoidal ripples traveling outward
+                    float phase = dist * _RippleFrequency - t * _RippleSpeed;
+                    float ringWaves = pow(saturate(0.5 + 0.5 * sin(phase)), 4.0);
+                    float leadRing = exp(-pow(behindFront / max(waveWidth * 0.22, 0.08), 2.0));
+                    float trailFade = smoothstep(-0.25, 0.25, behindFront) * (1.0 - saturate(behindFront / trailWidth));
+
+                    // Dynamic ripple normal for specular glint
+                    float dRipple = cos(phase) * trailFade * 0.22;
+                    float3 rippleN = normalize(perturbedNormal + float3(dirXZ.x * dRipple, 0.0, dirXZ.y * dRipple));
+                    float3 lightDir = normalize(float3(-dirXZ.x * 0.7, 0.75, -dirXZ.y * 0.7));
+                    float3 halfVec = normalize(lightDir + viewDirWS);
+                    float spec = pow(saturate(dot(rippleN, halfVec)), _SpecularPower);
+
+                    float luminance = leadRing * 1.9 + ringWaves * trailFade * 0.95 + edgeRim * trailFade * 0.65;
+                    finalColor += waveCol * (luminance + spec * 1.65) * weight;
+                    finalAlpha = saturate(finalAlpha + (leadRing * 0.22 + ringWaves * trailFade * 0.14) * weight);
+                }
+
+                finalColor = MixFog(finalColor, input.fogFactor);
+                return half4(finalColor, finalAlpha);
+            }
+            ENDHLSL
+        }
+    }
+
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}

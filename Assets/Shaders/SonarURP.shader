@@ -1,0 +1,347 @@
+Shader "EchoOfFloor/SonarURP"
+{
+    Properties
+    {
+        _BaseColor ("Base Dark Color", Color) = (0.008, 0.012, 0.024, 1)
+        _ScanlineScale ("World Grid Scale", Range(0.25, 8.0)) = 2.0
+        _GridIntensity ("Grid Intensity", Range(0.0, 2.0)) = 0.65
+        _EdgeIntensity ("Edge Fresnel Intensity", Range(0.0, 3.0)) = 1.35
+        _LeadingGlow ("Leading Ring Glow", Range(0.5, 5.0)) = 2.4
+        _CloseRimRadius ("Player Close Rim Radius", Range(0.3, 4.0)) = 1.3
+        _CloseRimStrength ("Player Close Rim Strength", Range(0.0, 1.0)) = 0.28
+        _CloseRimColor ("Player Close Rim Color", Color) = (0.14, 0.42, 0.58, 1)
+        _EmissiveHint ("Emissive Hint Color", Color) = (0.0, 0.0, 0.0, 1)
+        _EmissiveStrength ("Emissive Hint Strength", Range(0.0, 4.0)) = 0.0
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Opaque"
+            "RenderPipeline" = "UniversalPipeline"
+            "Queue" = "Geometry"
+            "IgnoreProjector" = "True"
+        }
+
+        Pass
+        {
+            Name "SonarForward"
+            Tags { "LightMode" = "UniversalForward" }
+
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 3.5
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            #define MAX_SONAR_WAVES 8
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+                float _ScanlineScale;
+                float _GridIntensity;
+                float _EdgeIntensity;
+                float _LeadingGlow;
+                float _CloseRimRadius;
+                float _CloseRimStrength;
+                half4 _CloseRimColor;
+                half4 _EmissiveHint;
+                float _EmissiveStrength;
+            CBUFFER_END
+
+            // Global acoustic wave state updated every frame by SonarWaveManager.cs
+            float4 _SonarOrigins[MAX_SONAR_WAVES]; // xyz = world origin, w = current radius
+            float4 _SonarParams[MAX_SONAR_WAVES];  // x = maxRadius, y = intensity (0..1), z = waveWidth, w = type (0=Cyan,1=Amber,2=Crimson,3=Gold)
+            int _SonarCount;
+            float3 _PlayerPos;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS   : TEXCOORD1;
+                float  fogFactor  : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            float3 GetWaveColor(float waveType)
+            {
+                // 0 = Player Cyan, 1 = Nut Amber, 2 = Monster Crimson, 3 = Breaker/Alarm Gold
+                if (waveType < 0.5)
+                    return float3(0.09, 0.88, 1.00);
+                if (waveType < 1.5)
+                    return float3(1.00, 0.66, 0.14);
+                if (waveType < 2.5)
+                    return float3(1.00, 0.11, 0.16);
+                return float3(1.00, 0.84, 0.24);
+            }
+
+            float ComputeTriplanarGrid(float3 worldPos, float3 worldNormal, float scale)
+            {
+                float3 blend = abs(worldNormal);
+                blend = pow(blend + 1e-4, 4.0);
+                blend /= (blend.x + blend.y + blend.z + 1e-4);
+
+                float3 scaled = worldPos * scale;
+                float3 lineDist = abs(frac(scaled - 0.5) - 0.5) / max(fwidth(scaled), 0.002);
+
+                float gridXY = 1.0 - saturate(min(lineDist.x, lineDist.y) - 0.15);
+                float gridXZ = 1.0 - saturate(min(lineDist.x, lineDist.z) - 0.15);
+                float gridYZ = 1.0 - saturate(min(lineDist.y, lineDist.z) - 0.15);
+
+                float grid = gridYZ * blend.x + gridXZ * blend.y + gridXY * blend.z;
+
+                // Subtle fine horizontal contour scanlines for architectural depth reading
+                float scan = 1.0 - smoothstep(0.0, 0.14, abs(frac(worldPos.y * 6.0) - 0.5));
+                return saturate(grid * 0.88 + scan * 0.28);
+            }
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
+                VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS);
+
+                output.positionCS = posInputs.positionCS;
+                output.positionWS = posInputs.positionWS;
+                output.normalWS = normInputs.normalWS;
+                output.fogFactor = ComputeFogFactor(posInputs.positionCS.z);
+                return output;
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                float3 normalWS = normalize(input.normalWS);
+                float3 viewDirWS = normalize(GetWorldSpaceViewDir(input.positionWS));
+                float ndotv = saturate(dot(normalWS, viewDirWS));
+                float fresnel = pow(1.0 - ndotv, 2.35);
+
+                // Pitch-black horror baseline (#020306)
+                float3 finalColor = _BaseColor.rgb;
+
+                // Close-range ambient Fresnel edge around _PlayerPos so corners are always readable
+                float playerDist = distance(input.positionWS, _PlayerPos);
+                float closeAtten = 1.0 - smoothstep(0.15, _CloseRimRadius, playerDist);
+                closeAtten *= closeAtten;
+                float closeFill = closeAtten * (0.045 + fresnel * 0.95) * _CloseRimStrength;
+                finalColor += _CloseRimColor.rgb * closeFill;
+
+                // Triplanar architectural grid & contour lines
+                float gridPattern = ComputeTriplanarGrid(input.positionWS, normalWS, _ScanlineScale);
+                float normalEdge = saturate(fresnel * 1.15 + pow(1.0 - abs(normalWS.y), 3.0) * 0.18);
+
+                int count = clamp(_SonarCount, 0, MAX_SONAR_WAVES);
+
+                [loop]
+                for (int i = 0; i < count; i++)
+                {
+                    float4 originRadius = _SonarOrigins[i];
+                    float4 params = _SonarParams[i];
+
+                    float currentRadius = originRadius.w;
+                    float maxRadius = max(params.x, 0.01);
+                    float intensity = saturate(params.y);
+                    float waveWidth = max(params.z, 0.25);
+
+                    if (intensity <= 0.001 || currentRadius <= 0.001)
+                        continue;
+
+                    // Squared-distance early-out skips sqrt() outside the wave's bounding shell
+                    float3 delta = input.positionWS - originRadius.xyz;
+                    float outerBound = currentRadius + 0.65;
+                    float distSq = dot(delta, delta);
+                    if (distSq > outerBound * outerBound)
+                        continue;
+
+                    float trailWidth = waveWidth * 3.8;
+                    float innerBound = max(0.0, currentRadius - trailWidth);
+                    if (distSq < innerBound * innerBound)
+                        continue;
+
+                    float dist = sqrt(distSq);
+                    float behindFront = currentRadius - dist;
+
+                    float3 waveCol = GetWaveColor(params.w);
+
+                    // Crisp luminous leading edge ring
+                    float lead = exp(-pow(behindFront / max(waveWidth * 0.24, 0.09), 2.0));
+                    float innerCore = exp(-pow(behindFront / max(waveWidth * 0.09, 0.04), 2.0));
+
+                    // Trailing echo decay behind the wavefront
+                    float trailMask = smoothstep(-0.2, 0.22, behindFront) * (1.0 - saturate(behindFront / trailWidth));
+                    trailMask = pow(trailMask, 1.45);
+
+                    // Spatial falloff toward max wave reach
+                    float distFade = 1.0 - smoothstep(maxRadius * 0.55, maxRadius, dist);
+                    float totalWeight = intensity * distFade;
+
+                    // Surface response: sharp ring + trailing triplanar scan grid + silhouette Fresnel
+                    float ringTerm = (lead * 1.05 + innerCore * 0.95) * _LeadingGlow;
+                    float surfaceTerm = trailMask * (0.14 + gridPattern * _GridIntensity + normalEdge * _EdgeIntensity);
+
+                    // High-energy white-tinted leading filament
+                    float3 ringColor = lerp(waveCol, float3(0.95, 0.99, 1.0), innerCore * 0.48);
+                    float3 bodyColor = waveCol * surfaceTerm + ringColor * ringTerm;
+
+                    // Subtle traveling harmonic ripple inside the wake
+                    float pulse = 0.85 + 0.15 * sin(dist * 7.5 - currentRadius * 4.0);
+                    finalColor += bodyColor * pulse * totalWeight;
+                }
+
+                // Subtle persistent emissive hint for LEDs, monitors, warning beacons, monster core
+                finalColor += _EmissiveHint.rgb * _EmissiveStrength;
+
+                finalColor = MixFog(finalColor, input.fogFactor);
+                return half4(finalColor, 1.0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex ShadowPassVertex
+            #pragma fragment ShadowPassFragment
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            float4 GetShadowPositionHClip(Attributes input)
+            {
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                    float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+                #else
+                    float3 lightDirectionWS = _LightDirection;
+                #endif
+
+                float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirectionWS));
+
+                #if UNITY_REVERSED_Z
+                    positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                    positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+
+                return positionCS;
+            }
+
+            Varyings ShadowPassVertex(Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS = GetShadowPositionHClip(input);
+                return output;
+            }
+
+            half4 ShadowPassFragment(Varyings input) : SV_Target
+            {
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ColorMask R
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex DepthOnlyVertex
+            #pragma fragment DepthOnlyFragment
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings DepthOnlyVertex(Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                return output;
+            }
+
+            half4 DepthOnlyFragment(Varyings input) : SV_Target
+            {
+                return 0;
+            }
+            ENDHLSL
+        }
+    }
+
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}

@@ -1,0 +1,2011 @@
+{
+  "project": "EchoOfFloor",
+  "floor": "B4",
+  "footprint_blender": {
+    "x": [
+      -22.0,
+      22.0
+    ],
+    "y": [
+      -18.0,
+      18.0
+    ],
+    "z": [
+      -0.32,
+      3.6
+    ]
+  },
+  "wall_thickness": 0.35,
+  "doorway_default": {
+    "width": 1.8,
+    "height": 2.5
+  },
+  "axis_convention": {
+    "blender": "Right-handed Z-up; anchor local -Y is semantic forward/facing.",
+    "fbx_export": "axis_forward='-Z', axis_up='Y', bake_space_transform=True",
+    "unity_note": "Embedded Empty anchors preserve exact facing directly upon Unity FBX import."
+  },
+  "rooms": [
+    {
+      "id": "LiftLobby",
+      "name": "Lift Lobby (Start/Exit)",
+      "bounds_xy": [
+        -20,
+        -12,
+        -16,
+        -8
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "WestAccessHall",
+      "name": "West Access Hall",
+      "bounds_xy": [
+        -20,
+        -12,
+        -8,
+        2
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "SecurityCheckpoint",
+      "name": "Security Checkpoint",
+      "bounds_xy": [
+        -12,
+        -4,
+        -16,
+        -6
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "CentralAtrium",
+      "name": "Central Atrium / Triage",
+      "bounds_xy": [
+        -4,
+        8,
+        -14,
+        -4
+      ],
+      "floor_z": 0.0,
+      "note": "L-shaped: main [-4..4, -14..-4], NE bay [4..8, -9..-4]"
+    },
+    {
+      "id": "MainSpine",
+      "name": "Main Spine Corridor",
+      "bounds_xy": [
+        -12,
+        12,
+        -4,
+        2
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "GeneratorRoom",
+      "name": "Generator Room (Breaker #1)",
+      "bounds_xy": [
+        -20,
+        -12,
+        2,
+        14
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "AnechoicLab",
+      "name": "Anechoic Acoustic Lab (Breaker #2)",
+      "bounds_xy": [
+        -10,
+        6,
+        4,
+        16
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "ContainmentBay",
+      "name": "Containment Cryo Bay (Monster Origin)",
+      "bounds_xy": [
+        8,
+        20,
+        4,
+        16
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "ServerArchive",
+      "name": "Server & Telemetry Archive",
+      "bounds_xy": [
+        12,
+        20,
+        -8,
+        2
+      ],
+      "floor_z": 0.0
+    },
+    {
+      "id": "FloodedTunnel",
+      "name": "Flooded Maintenance Tunnel (Breaker #3)",
+      "bounds_xy": [
+        4,
+        20,
+        -16,
+        -9
+      ],
+      "floor_z": -0.18,
+      "water_z": -0.04
+    }
+  ],
+  "openings": [
+    {
+      "name": "Elevator_Shaft_Recess",
+      "kind": "shaft",
+      "wall_id": "Ext_West",
+      "axis": "Y",
+      "center": [
+        -20.0,
+        -12.0,
+        1.425
+      ],
+      "width": 2.8,
+      "z0": 0.0,
+      "z1": 2.85,
+      "note": "Freight elevator shaft opening"
+    },
+    {
+      "name": "Door_Lobby_WestHall",
+      "kind": "door",
+      "wall_id": "Lobby_N_WestHall_S",
+      "axis": "X",
+      "center": [
+        -15.5,
+        -8.0,
+        1.275
+      ],
+      "width": 1.9,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Lobby <-> West Hall"
+    },
+    {
+      "name": "Door_Lobby_Security",
+      "kind": "door",
+      "wall_id": "Lobby_E_Security_W",
+      "axis": "Y",
+      "center": [
+        -12.0,
+        -12.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Lobby <-> Security"
+    },
+    {
+      "name": "Door_WestHall_Spine",
+      "kind": "door",
+      "wall_id": "WestHall_E_Spine_W",
+      "axis": "Y",
+      "center": [
+        -12.0,
+        -1.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "West Hall <-> Main Spine"
+    },
+    {
+      "name": "Door_WestHall_Generator",
+      "kind": "door",
+      "wall_id": "WestHall_N_Gen_S",
+      "axis": "X",
+      "center": [
+        -15.5,
+        2.0,
+        1.275
+      ],
+      "width": 1.9,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "West Hall <-> Generator"
+    },
+    {
+      "name": "Win_Security_Observation",
+      "kind": "window",
+      "wall_id": "Security_N_Window",
+      "axis": "X",
+      "center": [
+        -8.8,
+        -6.0,
+        1.735
+      ],
+      "width": 3.8,
+      "z0": 1.02,
+      "z1": 2.45,
+      "note": "Broken armored observation window overlooking Main Spine"
+    },
+    {
+      "name": "Door_Security_SpineAlcove",
+      "kind": "door",
+      "wall_id": "Security_N_Window",
+      "axis": "X",
+      "center": [
+        -5.3,
+        -6.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Security <-> Spine Alcove"
+    },
+    {
+      "name": "Door_Security_Atrium",
+      "kind": "door",
+      "wall_id": "Security_E_Atrium_W",
+      "axis": "Y",
+      "center": [
+        -4.0,
+        -11.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Security <-> Central Atrium"
+    },
+    {
+      "name": "Arch_Spine_SecurityAlcove",
+      "kind": "arch",
+      "wall_id": "Spine_S_Wall",
+      "axis": "X",
+      "center": [
+        -8.2,
+        -4.0,
+        1.35
+      ],
+      "width": 2.8,
+      "z0": 0.0,
+      "z1": 2.7,
+      "note": "Spine <-> Security Overlook Alcove"
+    },
+    {
+      "name": "Win_Spine_Atrium",
+      "kind": "window",
+      "wall_id": "Spine_S_Wall",
+      "axis": "X",
+      "center": [
+        -1.8,
+        -4.0,
+        1.7
+      ],
+      "width": 2.4,
+      "z0": 1.05,
+      "z1": 2.35,
+      "note": "Atrium viewing window into Spine"
+    },
+    {
+      "name": "Door_Spine_Atrium",
+      "kind": "door",
+      "wall_id": "Spine_S_Wall",
+      "axis": "X",
+      "center": [
+        1.5,
+        -4.0,
+        1.3
+      ],
+      "width": 2.6,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Spine <-> Central Atrium double door"
+    },
+    {
+      "name": "Win_Spine_AtriumEast",
+      "kind": "window",
+      "wall_id": "Spine_S_Wall",
+      "axis": "X",
+      "center": [
+        5.6,
+        -4.0,
+        1.7
+      ],
+      "width": 2.2,
+      "z0": 1.05,
+      "z1": 2.35,
+      "note": "Atrium NE bay window into Spine"
+    },
+    {
+      "name": "Door_Spine_AnechoicAirlock",
+      "kind": "door",
+      "wall_id": "Spine_N_Wall",
+      "axis": "X",
+      "center": [
+        -7.0,
+        2.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Spine <-> Anechoic Airlock"
+    },
+    {
+      "name": "Door_Spine_ContainmentAirlock",
+      "kind": "door",
+      "wall_id": "Spine_N_Wall",
+      "axis": "X",
+      "center": [
+        10.0,
+        2.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Spine <-> Containment Airlock"
+    },
+    {
+      "name": "Door_EastPass_Server",
+      "kind": "door",
+      "wall_id": "Spine_E_Server_W",
+      "axis": "Y",
+      "center": [
+        12.0,
+        -6.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "East Transition <-> Server Archive"
+    },
+    {
+      "name": "Door_Spine_Server",
+      "kind": "door",
+      "wall_id": "Spine_E_Server_W",
+      "axis": "Y",
+      "center": [
+        12.0,
+        -1.0,
+        1.3
+      ],
+      "width": 2.2,
+      "z0": 0.0,
+      "z1": 2.6,
+      "note": "Spine <-> Server Archive"
+    },
+    {
+      "name": "Grate_Atrium_Tunnel",
+      "kind": "grate_window",
+      "wall_id": "Atrium_E_Tunnel_W",
+      "axis": "Y",
+      "center": [
+        4.0,
+        -11.5,
+        1.55
+      ],
+      "width": 2.2,
+      "z0": 0.85,
+      "z1": 2.25,
+      "note": "Barred steel grate window into Flooded Tunnel"
+    },
+    {
+      "name": "Door_Atrium_EastPass",
+      "kind": "door",
+      "wall_id": "AtriumNE_E_EastPass",
+      "axis": "Y",
+      "center": [
+        8.0,
+        -6.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Atrium NE <-> East Transition Passage"
+    },
+    {
+      "name": "Door_Atrium_TunnelShortcut",
+      "kind": "door",
+      "wall_id": "Tunnel_N_Wall",
+      "axis": "X",
+      "center": [
+        6.0,
+        -9.0,
+        1.275
+      ],
+      "width": 1.9,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Atrium <-> Flooded Tunnel shortcut"
+    },
+    {
+      "name": "Door_Server_Tunnel",
+      "kind": "door",
+      "wall_id": "Tunnel_N_Wall",
+      "axis": "X",
+      "center": [
+        16.0,
+        -9.0,
+        1.275
+      ],
+      "width": 1.9,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Server Archive <-> Flooded Tunnel"
+    },
+    {
+      "name": "Door_Server_SouthLock",
+      "kind": "door",
+      "wall_id": "Server_S_Wall",
+      "axis": "X",
+      "center": [
+        16.0,
+        -8.0,
+        1.275
+      ],
+      "width": 1.9,
+      "z0": 0.0,
+      "z1": 2.55,
+      "note": "Server south airlock door"
+    },
+    {
+      "name": "Door_Gen_Connector",
+      "kind": "door",
+      "wall_id": "Gen_E_Wall",
+      "axis": "Y",
+      "center": [
+        -12.0,
+        10.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Generator <-> Anechoic Connector"
+    },
+    {
+      "name": "Door_Anechoic_Connector",
+      "kind": "door",
+      "wall_id": "Anechoic_W_Wall",
+      "axis": "Y",
+      "center": [
+        -10.0,
+        10.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Anechoic <-> Generator Connector"
+    },
+    {
+      "name": "Door_Anechoic_Airlock",
+      "kind": "door",
+      "wall_id": "Anechoic_S_Wall",
+      "axis": "X",
+      "center": [
+        -7.0,
+        4.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Anechoic <-> Spine Airlock"
+    },
+    {
+      "name": "Win_Anechoic_Containment",
+      "kind": "window",
+      "wall_id": "Anechoic_E_Wall",
+      "axis": "Y",
+      "center": [
+        6.0,
+        9.6,
+        1.75
+      ],
+      "width": 4.2,
+      "z0": 0.85,
+      "z1": 2.65,
+      "note": "Armored double glass window Anechoic -> Containment"
+    },
+    {
+      "name": "Door_Anechoic_Bypass",
+      "kind": "door",
+      "wall_id": "Anechoic_E_Wall",
+      "axis": "Y",
+      "center": [
+        6.0,
+        14.4,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Anechoic <-> Containment bypass"
+    },
+    {
+      "name": "Win_Containment_Anechoic",
+      "kind": "window",
+      "wall_id": "Contain_W_Wall",
+      "axis": "Y",
+      "center": [
+        8.0,
+        9.6,
+        1.75
+      ],
+      "width": 4.2,
+      "z0": 0.85,
+      "z1": 2.65,
+      "note": "Armored double glass window Containment -> Anechoic"
+    },
+    {
+      "name": "Door_Containment_Bypass",
+      "kind": "door",
+      "wall_id": "Contain_W_Wall",
+      "axis": "Y",
+      "center": [
+        8.0,
+        14.4,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Containment <-> Anechoic bypass"
+    },
+    {
+      "name": "Door_Containment_SpineAirlock",
+      "kind": "door",
+      "wall_id": "Contain_S_Wall",
+      "axis": "X",
+      "center": [
+        10.0,
+        4.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Containment <-> Spine Airlock"
+    },
+    {
+      "name": "Door_Containment_ServerAirlock",
+      "kind": "door",
+      "wall_id": "Contain_S_Wall",
+      "axis": "X",
+      "center": [
+        16.0,
+        4.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Containment <-> Server Airlock"
+    },
+    {
+      "name": "Door_Server_ContainAirlock",
+      "kind": "door",
+      "wall_id": "Server_N_Wall",
+      "axis": "X",
+      "center": [
+        16.0,
+        2.0,
+        1.25
+      ],
+      "width": 1.8,
+      "z0": 0.0,
+      "z1": 2.5,
+      "note": "Server <-> Containment Airlock"
+    }
+  ],
+  "acoustic_zones": [
+    {
+      "name": "WaterZone_Spine_01",
+      "surface": "Water",
+      "bounds_xy": [
+        -6.0,
+        0.0,
+        -2.55,
+        0.55
+      ],
+      "z": 0.015
+    },
+    {
+      "name": "WaterZone_Spine_02",
+      "surface": "Water",
+      "bounds_xy": [
+        4.0,
+        9.0,
+        -2.25,
+        0.65
+      ],
+      "z": 0.015
+    },
+    {
+      "name": "WaterZone_FloodedTunnel",
+      "surface": "Water",
+      "bounds_xy": [
+        4.18,
+        19.82,
+        -15.82,
+        -9.18
+      ],
+      "z": -0.04
+    },
+    {
+      "name": "WaterZone_ContainmentLeak",
+      "surface": "Water",
+      "bounds_xy": [
+        12.3,
+        15.7,
+        9.45,
+        12.15
+      ],
+      "z": 0.015
+    },
+    {
+      "name": "GrateZone_Spine_S",
+      "surface": "Grate",
+      "bounds_xy": [
+        -11.5,
+        11.5,
+        -3.4,
+        -2.8
+      ],
+      "z": 0.0
+    },
+    {
+      "name": "GrateZone_Spine_N",
+      "surface": "Grate",
+      "bounds_xy": [
+        -11.5,
+        11.5,
+        0.8,
+        1.4
+      ],
+      "z": 0.0
+    },
+    {
+      "name": "GrateZone_TunnelCatwalk",
+      "surface": "Grate",
+      "bounds_xy": [
+        5.2,
+        19.82,
+        -11.9,
+        -10.5
+      ],
+      "z": 0.025
+    },
+    {
+      "name": "AnechoicChamber",
+      "surface": "AcousticDamp",
+      "bounds_xy": [
+        -10.0,
+        6.0,
+        4.0,
+        16.0
+      ],
+      "z": 0.0
+    }
+  ],
+  "anchors": [
+    {
+      "name": "Anchor_PlayerSpawn",
+      "category": "spawn",
+      "blender_pos": [
+        -16.0,
+        -12.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Lift Lobby start facing east"
+    },
+    {
+      "name": "Anchor_MonsterSpawn",
+      "category": "spawn",
+      "blender_pos": [
+        14.0,
+        10.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Containment Bay shattered pod exit"
+    },
+    {
+      "name": "Anchor_Elevator",
+      "category": "elevator",
+      "blender_pos": [
+        -20.0,
+        -12.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Freight elevator doors recessed alcove"
+    },
+    {
+      "name": "Anchor_Breaker_01",
+      "category": "breaker",
+      "blender_pos": [
+        -18.0,
+        13.825,
+        1.35
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Generator Room north wall"
+    },
+    {
+      "name": "Anchor_Breaker_02",
+      "category": "breaker",
+      "blender_pos": [
+        4.0,
+        15.825,
+        1.35
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Anechoic Lab north wall"
+    },
+    {
+      "name": "Anchor_Breaker_03",
+      "category": "breaker",
+      "blender_pos": [
+        19.825,
+        -12.5,
+        1.35
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Flooded Tunnel east wall"
+    },
+    {
+      "name": "Anchor_Locker_01",
+      "category": "locker",
+      "blender_pos": [
+        -14.0,
+        -15.45,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Lift Lobby south wall"
+    },
+    {
+      "name": "Anchor_Locker_02",
+      "category": "locker",
+      "blender_pos": [
+        -19.45,
+        -6.6,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Access Hall west wall"
+    },
+    {
+      "name": "Anchor_Locker_03",
+      "category": "locker",
+      "blender_pos": [
+        -11.45,
+        -14.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Security Checkpoint west wall"
+    },
+    {
+      "name": "Anchor_Locker_04",
+      "category": "locker",
+      "blender_pos": [
+        -1.0,
+        -13.45,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Central Atrium south wall"
+    },
+    {
+      "name": "Anchor_Locker_05",
+      "category": "locker",
+      "blender_pos": [
+        -2.5,
+        1.45,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Main Spine north wall"
+    },
+    {
+      "name": "Anchor_Locker_06",
+      "category": "locker",
+      "blender_pos": [
+        -12.55,
+        5.4,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Generator Room east wall"
+    },
+    {
+      "name": "Anchor_Locker_07",
+      "category": "locker",
+      "blender_pos": [
+        -1.5,
+        4.55,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Anechoic Lab south wall"
+    },
+    {
+      "name": "Anchor_Locker_08",
+      "category": "locker",
+      "blender_pos": [
+        13.4,
+        -7.45,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Server Archive south wall"
+    },
+    {
+      "name": "Anchor_Waypoint_01",
+      "category": "waypoint",
+      "blender_pos": [
+        -16.0,
+        -10.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Lift Lobby north"
+    },
+    {
+      "name": "Anchor_Waypoint_02",
+      "category": "waypoint",
+      "blender_pos": [
+        -15.5,
+        -2.5,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "West Access Hall"
+    },
+    {
+      "name": "Anchor_Waypoint_03",
+      "category": "waypoint",
+      "blender_pos": [
+        -8.0,
+        -8.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Security Checkpoint north"
+    },
+    {
+      "name": "Anchor_Waypoint_04",
+      "category": "waypoint",
+      "blender_pos": [
+        0.5,
+        -9.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Central Atrium center"
+    },
+    {
+      "name": "Anchor_Waypoint_05",
+      "category": "waypoint",
+      "blender_pos": [
+        -8.0,
+        -1.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Main Spine west"
+    },
+    {
+      "name": "Anchor_Waypoint_06",
+      "category": "waypoint",
+      "blender_pos": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Main Spine center"
+    },
+    {
+      "name": "Anchor_Waypoint_07",
+      "category": "waypoint",
+      "blender_pos": [
+        8.5,
+        -1.0,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Main Spine east"
+    },
+    {
+      "name": "Anchor_Waypoint_08",
+      "category": "waypoint",
+      "blender_pos": [
+        -15.5,
+        11.5,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Generator Room north"
+    },
+    {
+      "name": "Anchor_Waypoint_09",
+      "category": "waypoint",
+      "blender_pos": [
+        -2.0,
+        6.8,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Anechoic Lab south-center"
+    },
+    {
+      "name": "Anchor_Waypoint_10",
+      "category": "waypoint",
+      "blender_pos": [
+        13.5,
+        8.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Containment Bay center"
+    },
+    {
+      "name": "Anchor_Waypoint_11",
+      "category": "waypoint",
+      "blender_pos": [
+        14.5,
+        -3.5,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Server Archive west aisle"
+    },
+    {
+      "name": "Anchor_Waypoint_12",
+      "category": "waypoint",
+      "blender_pos": [
+        11.0,
+        -11.2,
+        0.025
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Flooded Tunnel catwalk"
+    },
+    {
+      "name": "Anchor_WaterZone_01",
+      "category": "water_zone",
+      "blender_pos": [
+        -3.0,
+        -1.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Main Spine puddle west"
+    },
+    {
+      "name": "Anchor_WaterZone_02",
+      "category": "water_zone",
+      "blender_pos": [
+        6.5,
+        -0.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Main Spine puddle east"
+    },
+    {
+      "name": "Anchor_WaterZone_03",
+      "category": "water_zone",
+      "blender_pos": [
+        12.0,
+        -12.5,
+        -0.04
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Flooded Maintenance Tunnel"
+    },
+    {
+      "name": "Anchor_WaterZone_04",
+      "category": "water_zone",
+      "blender_pos": [
+        14.0,
+        10.8,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Containment cryo leak"
+    },
+    {
+      "name": "Anchor_Prop_DieselGenerator_01",
+      "category": "prop",
+      "blender_pos": [
+        -16.0,
+        8.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Generator Room"
+    },
+    {
+      "name": "Anchor_Prop_SecurityDesk_01",
+      "category": "prop",
+      "blender_pos": [
+        -8.0,
+        -11.0,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Security Checkpoint facing Spine window"
+    },
+    {
+      "name": "Anchor_Prop_AnechoicDish_01",
+      "category": "prop",
+      "blender_pos": [
+        -2.0,
+        10.0,
+        0.025
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Anechoic Lab aimed at Containment"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_01",
+      "category": "prop",
+      "blender_pos": [
+        10.5,
+        13.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Containment Bay intact pod 1"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_02",
+      "category": "prop",
+      "blender_pos": [
+        17.5,
+        13.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Containment Bay intact pod 2"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_03",
+      "category": "prop",
+      "blender_pos": [
+        17.5,
+        7.2,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Containment Bay intact pod 3"
+    },
+    {
+      "name": "Anchor_Prop_ContainmentPod_Broken_01",
+      "category": "prop",
+      "blender_pos": [
+        14.0,
+        12.0,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Containment Bay shattered monster pod"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_01",
+      "category": "prop",
+      "blender_pos": [
+        15.9,
+        -5.6,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Server Archive row A"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_02",
+      "category": "prop",
+      "blender_pos": [
+        15.9,
+        -4.0,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Server Archive row A"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_03",
+      "category": "prop",
+      "blender_pos": [
+        15.9,
+        -2.4,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Server Archive row A"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_04",
+      "category": "prop",
+      "blender_pos": [
+        19.0,
+        -5.6,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Server Archive row B"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_05",
+      "category": "prop",
+      "blender_pos": [
+        19.0,
+        -4.0,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Server Archive row B"
+    },
+    {
+      "name": "Anchor_Prop_ServerRack_06",
+      "category": "prop",
+      "blender_pos": [
+        19.0,
+        -2.4,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Server Archive row B"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_01",
+      "category": "prop",
+      "blender_pos": [
+        -6.8,
+        14.9,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Anechoic Lab north-west bench"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_02",
+      "category": "prop",
+      "blender_pos": [
+        -0.8,
+        14.9,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Anechoic Lab north-center bench"
+    },
+    {
+      "name": "Anchor_Prop_LabBench_03",
+      "category": "prop",
+      "blender_pos": [
+        1.8,
+        5.1,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Anechoic Lab south-east bench"
+    },
+    {
+      "name": "Anchor_Prop_BoilerTank_01",
+      "category": "prop",
+      "blender_pos": [
+        9.2,
+        -13.7,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Flooded Tunnel boiler 1"
+    },
+    {
+      "name": "Anchor_Prop_BoilerTank_02",
+      "category": "prop",
+      "blender_pos": [
+        13.8,
+        -13.7,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Flooded Tunnel boiler 2"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_01",
+      "category": "prop",
+      "blender_pos": [
+        -17.5,
+        -14.8,
+        0.0
+      ],
+      "rot_z_deg": 180.0,
+      "facing_blender": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "note": "Lift Lobby corner"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_02",
+      "category": "prop",
+      "blender_pos": [
+        -10.6,
+        -9.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Security Checkpoint cover"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_03",
+      "category": "prop",
+      "blender_pos": [
+        -2.6,
+        -8.8,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Central Atrium west cover"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_04",
+      "category": "prop",
+      "blender_pos": [
+        2.6,
+        -8.8,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Central Atrium east cover"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_05",
+      "category": "prop",
+      "blender_pos": [
+        -18.4,
+        4.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Generator Room SW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_06",
+      "category": "prop",
+      "blender_pos": [
+        -7.6,
+        6.6,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Anechoic Lab SW cover"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_07",
+      "category": "prop",
+      "blender_pos": [
+        9.6,
+        6.2,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Containment Bay SW"
+    },
+    {
+      "name": "Anchor_Prop_SupplyCrate_08",
+      "category": "prop",
+      "blender_pos": [
+        13.2,
+        0.9,
+        0.0
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Server Archive NW"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_01",
+      "category": "prop",
+      "blender_pos": [
+        -18.8,
+        11.6,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Generator NW"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_02",
+      "category": "prop",
+      "blender_pos": [
+        -18.8,
+        12.3,
+        0.0
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Generator NW"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_03",
+      "category": "prop",
+      "blender_pos": [
+        -13.2,
+        -5.8,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "West Hall east wall"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_04",
+      "category": "prop",
+      "blender_pos": [
+        -13.2,
+        -5.0,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "West Hall east wall"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_05",
+      "category": "prop",
+      "blender_pos": [
+        6.8,
+        -5.4,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Atrium NE bay"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_06",
+      "category": "prop",
+      "blender_pos": [
+        18.9,
+        -14.6,
+        -0.18
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Flooded Tunnel SE submerged"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_07",
+      "category": "prop",
+      "blender_pos": [
+        18.9,
+        -10.0,
+        -0.18
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Flooded Tunnel NE submerged"
+    },
+    {
+      "name": "Anchor_Prop_SteelBarrel_08",
+      "category": "prop",
+      "blender_pos": [
+        18.9,
+        10.2,
+        0.0
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Containment east wall"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_01",
+      "category": "prop",
+      "blender_pos": [
+        -19.825,
+        -10.0,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Lift Lobby elevator header"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_02",
+      "category": "prop",
+      "blender_pos": [
+        -15.5,
+        -8.175,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Lobby -> West Hall door"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_03",
+      "category": "prop",
+      "blender_pos": [
+        -11.825,
+        -12.0,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Security door"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_04",
+      "category": "prop",
+      "blender_pos": [
+        -8.8,
+        -6.175,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Security observation window"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_05",
+      "category": "prop",
+      "blender_pos": [
+        1.5,
+        -4.175,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Atrium north doorway"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_06",
+      "category": "prop",
+      "blender_pos": [
+        -11.825,
+        -1.0,
+        2.82
+      ],
+      "rot_z_deg": 90.0,
+      "facing_blender": [
+        1.0,
+        -0.0,
+        0.0
+      ],
+      "note": "Main Spine west"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_07",
+      "category": "prop",
+      "blender_pos": [
+        -4.0,
+        1.825,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Main Spine center-west"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_08",
+      "category": "prop",
+      "blender_pos": [
+        4.0,
+        1.825,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Main Spine center-east"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_09",
+      "category": "prop",
+      "blender_pos": [
+        -18.0,
+        13.825,
+        2.75
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Above Breaker #1"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_10",
+      "category": "prop",
+      "blender_pos": [
+        4.0,
+        15.825,
+        2.75
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Above Breaker #2"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_11",
+      "category": "prop",
+      "blender_pos": [
+        14.0,
+        15.825,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Containment Bay north"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_12",
+      "category": "prop",
+      "blender_pos": [
+        19.825,
+        -3.5,
+        2.82
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Server Archive east"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_13",
+      "category": "prop",
+      "blender_pos": [
+        19.825,
+        -12.5,
+        2.75
+      ],
+      "rot_z_deg": -90.0,
+      "facing_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "note": "Above Breaker #3"
+    },
+    {
+      "name": "Anchor_Prop_EmergencyLight_14",
+      "category": "prop",
+      "blender_pos": [
+        6.0,
+        -9.175,
+        2.82
+      ],
+      "rot_z_deg": 0.0,
+      "facing_blender": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "note": "Flooded Tunnel shortcut"
+    }
+  ],
+  "prop_anchor_summary": [
+    "Anchor_Breaker_01",
+    "Anchor_Breaker_02",
+    "Anchor_Breaker_03",
+    "Anchor_Elevator",
+    "Anchor_Locker_01",
+    "Anchor_Locker_02",
+    "Anchor_Locker_03",
+    "Anchor_Locker_04",
+    "Anchor_Locker_05",
+    "Anchor_Locker_06",
+    "Anchor_Locker_07",
+    "Anchor_Locker_08",
+    "Anchor_Prop_AnechoicDish_01",
+    "Anchor_Prop_BoilerTank_01",
+    "Anchor_Prop_BoilerTank_02",
+    "Anchor_Prop_ContainmentPod_01",
+    "Anchor_Prop_ContainmentPod_02",
+    "Anchor_Prop_ContainmentPod_03",
+    "Anchor_Prop_ContainmentPod_Broken_01",
+    "Anchor_Prop_DieselGenerator_01",
+    "Anchor_Prop_EmergencyLight_01",
+    "Anchor_Prop_EmergencyLight_02",
+    "Anchor_Prop_EmergencyLight_03",
+    "Anchor_Prop_EmergencyLight_04",
+    "Anchor_Prop_EmergencyLight_05",
+    "Anchor_Prop_EmergencyLight_06",
+    "Anchor_Prop_EmergencyLight_07",
+    "Anchor_Prop_EmergencyLight_08",
+    "Anchor_Prop_EmergencyLight_09",
+    "Anchor_Prop_EmergencyLight_10",
+    "Anchor_Prop_EmergencyLight_11",
+    "Anchor_Prop_EmergencyLight_12",
+    "Anchor_Prop_EmergencyLight_13",
+    "Anchor_Prop_EmergencyLight_14",
+    "Anchor_Prop_LabBench_01",
+    "Anchor_Prop_LabBench_02",
+    "Anchor_Prop_LabBench_03",
+    "Anchor_Prop_SecurityDesk_01",
+    "Anchor_Prop_ServerRack_01",
+    "Anchor_Prop_ServerRack_02",
+    "Anchor_Prop_ServerRack_03",
+    "Anchor_Prop_ServerRack_04",
+    "Anchor_Prop_ServerRack_05",
+    "Anchor_Prop_ServerRack_06",
+    "Anchor_Prop_SteelBarrel_01",
+    "Anchor_Prop_SteelBarrel_02",
+    "Anchor_Prop_SteelBarrel_03",
+    "Anchor_Prop_SteelBarrel_04",
+    "Anchor_Prop_SteelBarrel_05",
+    "Anchor_Prop_SteelBarrel_06",
+    "Anchor_Prop_SteelBarrel_07",
+    "Anchor_Prop_SteelBarrel_08",
+    "Anchor_Prop_SupplyCrate_01",
+    "Anchor_Prop_SupplyCrate_02",
+    "Anchor_Prop_SupplyCrate_03",
+    "Anchor_Prop_SupplyCrate_04",
+    "Anchor_Prop_SupplyCrate_05",
+    "Anchor_Prop_SupplyCrate_06",
+    "Anchor_Prop_SupplyCrate_07",
+    "Anchor_Prop_SupplyCrate_08"
+  ]
+}

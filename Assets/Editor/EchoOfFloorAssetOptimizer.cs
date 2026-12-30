@@ -1,0 +1,91 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace EchoOfFloor.Editor
+{
+    /// <summary>
+    /// Enforces production import optimization settings for Echo of Floor models and audio:
+    /// - Static/prop/map meshes: medium compression, optimized vertices/polys, non-readable, no cams/lights/blendshapes.
+    /// - BlindStalker creature: Generic rig, max 4 GPU skin weights/vertex, animations resampled.
+    /// - Long ambient drone & ElevenLabs VO: Streaming Vorbis.
+    /// - Short gameplay SFX: DecompressOnLoad ADPCM for zero-latency playback.
+    /// </summary>
+    public class EchoOfFloorAssetOptimizer : AssetPostprocessor
+    {
+        private void OnPreprocessModel()
+        {
+            string path = assetPath.Replace('\\', '/');
+            if (!path.StartsWith("Assets/Models/"))
+                return;
+
+            ModelImporter importer = assetImporter as ModelImporter;
+            if (importer == null)
+                return;
+
+            importer.meshCompression = ModelImporterMeshCompression.Medium;
+            importer.optimizeMeshPolygons = true;
+            importer.optimizeMeshVertices = true;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.importBlendShapes = false;
+            importer.isReadable = false;
+            importer.importVisibility = false;
+
+            if (path.EndsWith("Creatures/BlindStalker.fbx"))
+            {
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.skinWeights = ModelImporterSkinWeights.Standard;
+                importer.maxBonesPerVertex = 4;
+                importer.importAnimation = true;
+                importer.resampleCurves = true;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            }
+            else
+            {
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.importAnimation = false;
+            }
+        }
+
+        private void OnPreprocessAudio()
+        {
+            string path = assetPath.Replace('\\', '/');
+            if (!path.StartsWith("Assets/Audio/"))
+                return;
+
+            AudioImporter importer = assetImporter as AudioImporter;
+            if (importer == null)
+                return;
+
+            AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+            settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+
+            if (path.EndsWith("SFX/ambient_drone.wav"))
+            {
+                importer.forceToMono = true;
+                importer.loadInBackground = true;
+                settings.loadType = AudioClipLoadType.CompressedInMemory;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = 0.65f;
+                importer.defaultSampleSettings = settings;
+            }
+            else if (path.StartsWith("Assets/Audio/VO/") && path.EndsWith(".mp3"))
+            {
+                importer.forceToMono = true;
+                importer.loadInBackground = false; // Streaming already loads asynchronously in Unity
+                settings.loadType = AudioClipLoadType.Streaming;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = 0.70f;
+                importer.defaultSampleSettings = settings;
+            }
+            else if (path.StartsWith("Assets/Audio/SFX/") && path.EndsWith(".wav"))
+            {
+                importer.forceToMono = true;
+                importer.loadInBackground = false;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.compressionFormat = AudioCompressionFormat.ADPCM;
+                importer.defaultSampleSettings = settings;
+            }
+        }
+    }
+}
