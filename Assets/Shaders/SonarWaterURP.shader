@@ -2,10 +2,11 @@ Shader "EchoOfFloor/SonarWaterURP"
 {
     Properties
     {
-        _BaseColor ("Water Dark Tint", Color) = (0.006, 0.020, 0.038, 0.72)
+        _BaseColor ("Water Dark Tint", Color) = (0.008, 0.028, 0.048, 0.78)
         _RippleFrequency ("Ripple Frequency", Range(2.0, 20.0)) = 9.0
         _RippleSpeed ("Ripple Speed", Range(0.5, 10.0)) = 4.2
-        _SpecularPower ("Specular Power", Range(8.0, 128.0)) = 48.0
+        _SpecularPower ("Specular Power", Range(8.0, 128.0)) = 64.0
+        _ReflectionStrength ("Reflection Probe Strength", Range(0.0, 2.0)) = 1.15
         _CloseRimRadius ("Player Close Rim Radius", Range(0.5, 4.0)) = 1.9
         _CloseRimStrength ("Player Close Rim Strength", Range(0.0, 1.0)) = 0.35
     }
@@ -33,10 +34,15 @@ Shader "EchoOfFloor/SonarWaterURP"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 3.5
+
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             #define MAX_SONAR_WAVES 8
 
@@ -45,6 +51,7 @@ Shader "EchoOfFloor/SonarWaterURP"
                 float _RippleFrequency;
                 float _RippleSpeed;
                 float _SpecularPower;
+                float _ReflectionStrength;
                 float _CloseRimRadius;
                 float _CloseRimStrength;
             CBUFFER_END
@@ -111,22 +118,38 @@ Shader "EchoOfFloor/SonarWaterURP"
                 float t = _Time.y;
                 float2 pXZ = input.positionWS.xz;
 
-                // Subtle idle water micro-shimmer normal perturbation
+                // Animated micro-ripple normal perturbation
                 float idleA = sin(pXZ.x * 5.2 + t * 1.4) * cos(pXZ.y * 4.7 - t * 1.1);
                 float idleB = cos(pXZ.x * 7.8 - t * 1.9) * sin(pXZ.y * 6.5 + t * 1.3);
-                float3 perturbedNormal = normalize(input.normalWS + float3(idleA, 0.0, idleB) * 0.035);
+                float3 perturbedNormal = normalize(input.normalWS + float3(idleA, 0.0, idleB) * 0.045);
 
                 float3 viewDirWS = normalize(GetWorldSpaceViewDir(input.positionWS));
                 float fresnel = pow(1.0 - saturate(dot(perturbedNormal, viewDirWS)), 3.0);
 
-                // Edge glow around puddle UV perimeter
                 float edgeDist = min(min(input.uv.x, 1.0 - input.uv.x), min(input.uv.y, 1.0 - input.uv.y));
                 float edgeRim = 1.0 - smoothstep(0.0, 0.14, edgeDist);
 
                 float3 finalColor = _BaseColor.rgb;
                 float finalAlpha = _BaseColor.a;
 
-                // Close-range player proximity shimmer so water puddles warn players nearby
+                // Real-time box-projected Reflection Probe mirror reflection weighted by Fresnel
+                half3 reflVec = reflect(-viewDirWS, perturbedNormal);
+                half3 envRefl = GlossyEnvironmentReflection(reflVec, input.positionWS, 0.08h, 1.0h);
+                finalColor += envRefl * (0.14 + fresnel * 0.86) * _ReflectionStrength;
+
+                // Real-time URP additional-light specular glints on water ripples
+                #ifdef _ADDITIONAL_LIGHTS
+                uint pixelLightCount = GetAdditionalLightsCount();
+                for (uint li = 0u; li < pixelLightCount; ++li)
+                {
+                    Light light = GetAdditionalLight(li, input.positionWS);
+                    float3 hVec = normalize(light.direction + viewDirWS);
+                    float spec = pow(saturate(dot(perturbedNormal, hVec)), _SpecularPower);
+                    finalColor += light.color * light.distanceAttenuation * spec * 1.2;
+                }
+                #endif
+
+                // Close-range player proximity shimmer
                 float playerDist = distance(input.positionWS, _PlayerPos);
                 float closeFade = 1.0 - smoothstep(0.2, _CloseRimRadius, playerDist);
                 float playerRipple = 0.5 + 0.5 * sin(playerDist * 14.0 - t * 4.5);
@@ -148,7 +171,6 @@ Shader "EchoOfFloor/SonarWaterURP"
                     if (intensity <= 0.001 || currentRadius <= 0.001)
                         continue;
 
-                    // Squared-distance early-out skips sqrt() outside the ripple shell
                     float2 deltaXZ = pXZ - originRadius.xz;
                     float outerBound = currentRadius + 0.6;
                     float distSq = dot(deltaXZ, deltaXZ);
@@ -168,13 +190,11 @@ Shader "EchoOfFloor/SonarWaterURP"
                     float weight = intensity * distFade;
                     float3 waveCol = GetWaveColor(params.w);
 
-                    // Concentric animated sinusoidal ripples traveling outward
                     float phase = dist * _RippleFrequency - t * _RippleSpeed;
                     float ringWaves = pow(saturate(0.5 + 0.5 * sin(phase)), 4.0);
                     float leadRing = exp(-pow(behindFront / max(waveWidth * 0.22, 0.08), 2.0));
                     float trailFade = smoothstep(-0.25, 0.25, behindFront) * (1.0 - saturate(behindFront / trailWidth));
 
-                    // Dynamic ripple normal for specular glint
                     float dRipple = cos(phase) * trailFade * 0.22;
                     float3 rippleN = normalize(perturbedNormal + float3(dirXZ.x * dRipple, 0.0, dirXZ.y * dRipple));
                     float3 lightDir = normalize(float3(-dirXZ.x * 0.7, 0.75, -dirXZ.y * 0.7));
@@ -193,5 +213,5 @@ Shader "EchoOfFloor/SonarWaterURP"
         }
     }
 
-    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+    FallBack "Universal Render Pipeline/Lit"
 }

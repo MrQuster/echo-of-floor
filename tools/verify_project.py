@@ -251,6 +251,13 @@ def verify_optimizations(cs_contents):
     check("Opt", "NavMesh PhysicsColliders bake", "NavMeshCollectGeometry.PhysicsColliders" in builder)
     check("Opt", "Linux standalone build CLI", "BuildLinuxStandaloneCli" in builder)
     check("Opt", "ambient_drone CompressedInMemory", "AudioClipLoadType.CompressedInMemory" in optimizer)
+    check("PBR", "SonarURP UniversalFragmentPBR", "UniversalFragmentPBR" in open(os.path.join(ROOT, "Assets/Shaders/SonarURP.shader"), encoding="utf-8").read())
+    check("PBR", "SonarWaterURP GlossyEnvironmentReflection", "GlossyEnvironmentReflection" in open(os.path.join(ROOT, "Assets/Shaders/SonarWaterURP.shader"), encoding="utf-8").read())
+    check("PBR", "ReflectionProbe setup in Builder", "ReflectionProbe" in builder and "boxProjection = true" in builder)
+    check("PBR", "FlickeringLight script present", "Assets/Scripts/Core/FlickeringLight.cs" in cs_contents)
+    pbr_dir = os.path.join(ROOT, "Assets/Textures/PBR")
+    pbr_count = len([f for f in os.listdir(pbr_dir) if f.endswith(".png")]) if os.path.isdir(pbr_dir) else 0
+    check("PBR", "24 seamless PBR PNG textures", pbr_count == 24, f"{pbr_count}/24")
     installer = os.path.join(ROOT, "install-linux.sh")
     build_sh = os.path.join(ROOT, "scripts/build_linux.sh")
     check("Linux", "install-linux.sh executable", os.path.isfile(installer) and os.access(installer, os.X_OK))

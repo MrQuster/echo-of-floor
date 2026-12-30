@@ -89,16 +89,18 @@ namespace EchoOfFloor.Editor
                 EnsureUrpAsset();
 
                 Material matWorld = EnsureSonarMaterial(MatWorldPath, "EchoOfFloor/SonarURP",
-                    new Color(0.008f, 0.012f, 0.024f, 1f), Color.black, 0f, false);
+                    new Color(0.28f, 0.30f, 0.34f, 1f), Color.black, 0f, false);
                 Material matWater = EnsureWaterMaterial(MatWaterPath);
                 Material matCyan = EnsureSonarMaterial(MatEmissiveCyanPath, "EchoOfFloor/SonarURP",
-                    new Color(0.01f, 0.03f, 0.05f, 1f), new Color(0.10f, 0.90f, 1.0f, 1f), 2.4f, false);
+                    new Color(0.08f, 0.16f, 0.22f, 1f), new Color(0.10f, 0.90f, 1.0f, 1f), 2.4f, false);
                 Material matRed = EnsureSonarMaterial(MatEmissiveRedPath, "EchoOfFloor/SonarURP",
-                    new Color(0.04f, 0.008f, 0.01f, 1f), new Color(1.0f, 0.14f, 0.16f, 1f), 2.4f, false);
+                    new Color(0.18f, 0.06f, 0.07f, 1f), new Color(1.0f, 0.14f, 0.16f, 1f), 2.4f, false);
                 Material matAmber = EnsureSonarMaterial(MatEmissiveAmberPath, "EchoOfFloor/SonarURP",
-                    new Color(0.04f, 0.025f, 0.006f, 1f), new Color(1.0f, 0.68f, 0.16f, 1f), 2.4f, false);
+                    new Color(0.18f, 0.12f, 0.04f, 1f), new Color(1.0f, 0.68f, 0.16f, 1f), 2.4f, false);
                 EnsureSonarMaterial(MatEmissiveGreenPath, "EchoOfFloor/SonarURP",
-                    new Color(0.008f, 0.03f, 0.016f, 1f), new Color(0.18f, 1.0f, 0.42f, 1f), 2.4f, false);
+                    new Color(0.06f, 0.16f, 0.08f, 1f), new Color(0.18f, 1.0f, 0.42f, 1f), 2.4f, false);
+
+                BuildPbrMaterialLibrary();
 
                 EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Building HorrorAudioBank (13 SFX)...", 0.15f);
                 HorrorAudioBank audioBank = BuildOrUpdateAudioBank();
@@ -209,9 +211,10 @@ namespace EchoOfFloor.Editor
                     audioBank);
                 hud.SetStoryManager(storyMgr);
 
-                // 7. URP Post-Processing Volume & Room-Accurate AudioReverbZones
-                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Configuring Post-FX & AudioReverbZones...", 0.88f);
+                // 7. URP Post-Processing Volume, PBR Emergency Lights, Shadows, Reflection Probes & AudioReverbZones
+                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Configuring Post-FX, Lights, Reflection Probes & Reverb...", 0.88f);
                 BuildPostFxVolume();
+                BuildHorrorLightingAndProbes(anchors);
                 BuildReverbZones(anchors);
 
                 // 8. Bake NavMesh using com.unity.ai.navigation (reflection-safe)
@@ -315,9 +318,26 @@ namespace EchoOfFloor.Editor
             }
 
             urp.useSRPBatcher = true;
-            urp.shadowDistance = 18f;
+            urp.shadowDistance = 24f;
             urp.supportsHDR = true;
+            urp.msaaSampleCount = 4;
+            urp.maxAdditionalLightsCount = 8;
             urp.renderScale = 1.0f;
+
+            // Enable per-pixel additional lights, soft shadows & additional-light shadow maps via SerializedObject
+            SerializedObject urpSo = new SerializedObject(urp);
+            SerializedProperty addLightMode = urpSo.FindProperty("m_AdditionalLightsRenderingMode");
+            if (addLightMode != null) addLightMode.intValue = 1; // PerPixel
+            SerializedProperty addLightShadows = urpSo.FindProperty("m_AdditionalLightShadowsSupported");
+            if (addLightShadows != null) addLightShadows.boolValue = true;
+            SerializedProperty softShadows = urpSo.FindProperty("m_SoftShadowsSupported");
+            if (softShadows != null) softShadows.boolValue = true;
+            SerializedProperty addShadowRes = urpSo.FindProperty("m_AdditionalLightsShadowmapResolution");
+            if (addShadowRes != null) addShadowRes.intValue = 1024;
+            SerializedProperty mainShadowRes = urpSo.FindProperty("m_MainLightShadowmapResolution");
+            if (mainShadowRes != null) mainShadowRes.intValue = 2048;
+            urpSo.ApplyModifiedPropertiesWithoutUndo();
+
             EditorUtility.SetDirty(urp);
 
             GraphicsSettings.renderPipelineAsset = urp;
@@ -445,17 +465,69 @@ namespace EchoOfFloor.Editor
             return saved;
         }
 
+        private static readonly Dictionary<string, Material> PbrMats = new Dictionary<string, Material>();
+
+        private static void BuildPbrMaterialLibrary()
+        {
+            PbrMats.Clear();
+            PbrMats["ConcreteWall"] = EnsurePbrSonarMaterial("ConcreteWall", new Color(0.75f, 0.78f, 0.82f, 1f), 0.0f, 0.25f, 1.0f);
+            PbrMats["ConcreteFloor"] = EnsurePbrSonarMaterial("ConcreteFloor", new Color(0.72f, 0.75f, 0.80f, 1f), 0.05f, 0.58f, 1.0f);
+            PbrMats["IndustrialMetal"] = EnsurePbrSonarMaterial("IndustrialMetal", new Color(0.78f, 0.82f, 0.86f, 1f), 0.78f, 0.62f, 1.1f);
+            PbrMats["RustyPipe"] = EnsurePbrSonarMaterial("RustyPipe", new Color(0.84f, 0.78f, 0.74f, 1f), 0.52f, 0.42f, 1.25f);
+            PbrMats["AcousticFoam"] = EnsurePbrSonarMaterial("AcousticFoam", new Color(0.65f, 0.68f, 0.72f, 1f), 0.0f, 0.12f, 1.5f);
+            PbrMats["GrateMetal"] = EnsurePbrSonarMaterial("GrateMetal", new Color(0.78f, 0.80f, 0.84f, 1f), 0.82f, 0.55f, 1.35f);
+            PbrMats["WarningStripe"] = EnsurePbrSonarMaterial("WarningStripe", new Color(0.92f, 0.90f, 0.85f, 1f), 0.08f, 0.40f, 0.8f);
+            PbrMats["StalkerSkin"] = EnsurePbrSonarMaterial("StalkerSkin", new Color(0.82f, 0.78f, 0.78f, 1f), 0.04f, 0.66f, 1.35f);
+        }
+
+        private static Material EnsurePbrSonarMaterial(string texName, Color tint, float metallic, float smoothness, float bumpScale)
+        {
+            string path = $"Assets/Materials/Mat_PBR_{texName}.mat";
+            Material mat = EnsureSonarMaterial(path, "EchoOfFloor/SonarURP", tint, Color.black, 0f, false);
+
+            Texture2D baseMap = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Textures/PBR/{texName}_BaseMap.png");
+            Texture2D bumpMap = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Textures/PBR/{texName}_BumpMap.png");
+            Texture2D maskMap = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Textures/PBR/{texName}_MaskMap.png");
+
+            if (baseMap != null && mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", baseMap);
+            if (bumpMap != null && mat.HasProperty("_BumpMap")) mat.SetTexture("_BumpMap", bumpMap);
+            if (maskMap != null && mat.HasProperty("_MaskMap")) mat.SetTexture("_MaskMap", maskMap);
+            if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bumpScale);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            if (mat.HasProperty("_EnvReflectionIntensity")) mat.SetFloat("_EnvReflectionIntensity", 1.0f);
+            if (mat.HasProperty("_OcclusionStrength")) mat.SetFloat("_OcclusionStrength", 1.0f);
+
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material PickPbrMaterial(string matName, string objName, Material fallback)
+        {
+            string k = (matName + " " + objName).ToLowerInvariant();
+            if (k.Contains("stalker") || k.Contains("skin") || k.Contains("tendon")) return PbrMats.TryGetValue("StalkerSkin", out var s) ? s : fallback;
+            if (k.Contains("foam") || k.Contains("anechoic")) return PbrMats.TryGetValue("AcousticFoam", out var a) ? a : fallback;
+            if (k.Contains("warning") || k.Contains("hazard") || k.Contains("stripe")) return PbrMats.TryGetValue("WarningStripe", out var w) ? w : fallback;
+            if (k.Contains("grate") || k.Contains("catwalk")) return PbrMats.TryGetValue("GrateMetal", out var g) ? g : fallback;
+            if (k.Contains("rust") || k.Contains("pipe") || k.Contains("boiler") || k.Contains("copper") || k.Contains("brass")) return PbrMats.TryGetValue("RustyPipe", out var r) ? r : fallback;
+            if (k.Contains("floor") || k.Contains("slab") || k.Contains("raised")) return PbrMats.TryGetValue("ConcreteFloor", out var f) ? f : fallback;
+            if (k.Contains("metal") || k.Contains("steel") || k.Contains("iron") || k.Contains("server") || k.Contains("locker") || k.Contains("door") || k.Contains("generator") || k.Contains("pod")) return PbrMats.TryGetValue("IndustrialMetal", out var m) ? m : fallback;
+            if (k.Contains("wall") || k.Contains("concrete") || k.Contains("ceiling") || k.Contains("beam") || k.Contains("column")) return PbrMats.TryGetValue("ConcreteWall", out var cw) ? cw : fallback;
+            return fallback;
+        }
+
         private static void ConfigureDarkEnvironment()
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = Color.black;
-            RenderSettings.ambientIntensity = 0f;
+            RenderSettings.ambientLight = new Color(0.016f, 0.024f, 0.036f, 1f);
+            RenderSettings.ambientIntensity = 0.65f;
             RenderSettings.skybox = null;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Color.black;
-            RenderSettings.fogDensity = 0.035f;
-            RenderSettings.reflectionIntensity = 0f;
+            RenderSettings.fogColor = new Color(0.004f, 0.007f, 0.012f, 1f);
+            RenderSettings.fogDensity = 0.028f;
+            RenderSettings.reflectionIntensity = 1.0f;
+            RenderSettings.defaultReflectionResolution = 128;
         }
 
         private static GameObject InstantiateAsset(string path, string name, Transform parent)
@@ -493,7 +565,7 @@ namespace EchoOfFloor.Editor
                     else if (!isArchitecture && (mn.Contains("led_red") || mn.Contains("acousticcore")))
                         mats[i] = matAccent;
                     else
-                        mats[i] = matWorld;
+                        mats[i] = PickPbrMaterial(mn, n, matWorld);
                 }
                 r.sharedMaterials = mats;
             }
@@ -617,6 +689,21 @@ namespace EchoOfFloor.Editor
             camData.renderPostProcessing = true;
             camData.renderType = CameraRenderType.Base;
             camData.volumeLayerMask = ~0;
+
+            // Subtle close-range handheld sonar emitter fill SpotLight casting real-time soft shadows
+            GameObject spotGo = new GameObject("SonarEmitter_SpotLight");
+            spotGo.transform.SetParent(camGo.transform, false);
+            spotGo.transform.localPosition = new Vector3(0.22f, -0.14f, 0.35f);
+            spotGo.transform.localRotation = Quaternion.identity;
+            Light spot = spotGo.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.color = new Color(0.56f, 0.86f, 1.0f, 1f);
+            spot.range = 8.5f;
+            spot.spotAngle = 58f;
+            spot.innerSpotAngle = 32f;
+            spot.intensity = 1.25f;
+            spot.shadows = LightShadows.Soft;
+            spot.shadowStrength = 0.85f;
 
             // Right-hand handheld sonar viewmodel
             GameObject vmPivot = new GameObject("ViewmodelPivot");
@@ -1104,6 +1191,105 @@ namespace EchoOfFloor.Editor
             if (profile.TryGet(out T existing))
                 return existing;
             return profile.Add<T>(true);
+        }
+
+        private static void BuildHorrorLightingAndProbes(Dictionary<string, Transform> anchors)
+        {
+            Transform lightRoot = new GameObject("Lighting_FloorB4").transform;
+            Transform probeRoot = new GameObject("ReflectionProbes_FloorB4").transform;
+
+            int shadowBudget = 0;
+            int flickCount = 0;
+            foreach (var kv in anchors.OrderBy(k => k.Key))
+            {
+                if (!kv.Key.StartsWith("Anchor_Prop_EmergencyLight_"))
+                    continue;
+
+                Vector3 pos = kv.Value.position + kv.Value.forward * 0.35f;
+                bool isContainmentSide = pos.x < -6f && pos.z < -2f; // mapped world coords
+                bool isWarm = (flickCount % 3 == 0) && !isContainmentSide;
+                Color col = isContainmentSide
+                    ? new Color(1.0f, 0.16f, 0.14f)
+                    : (isWarm ? new Color(1.0f, 0.62f, 0.24f) : new Color(0.32f, 0.72f, 1.0f));
+
+                GameObject lGo = new GameObject($"EmergencyLight_{kv.Key.Replace("Anchor_Prop_EmergencyLight_", "")}");
+                lGo.transform.SetParent(lightRoot, false);
+                lGo.transform.position = pos;
+
+                Light l = lGo.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = col;
+                l.intensity = isContainmentSide ? 3.2f : 2.1f;
+                l.range = 10.5f;
+                if (shadowBudget < 5)
+                {
+                    l.shadows = LightShadows.Soft;
+                    l.shadowStrength = 0.85f;
+                    shadowBudget++;
+                }
+                else
+                {
+                    l.shadows = LightShadows.None;
+                }
+
+                if (flickCount == 1 || flickCount == 4 || flickCount == 8)
+                {
+                    FlickeringLight fl = lGo.AddComponent<FlickeringLight>();
+                    fl.Configure(l.intensity, 0.42f, 8.0f + flickCount * 0.5f);
+                }
+                flickCount++;
+            }
+
+            // Key dramatic room accents
+            AddRoomPointLight("Light_ContainmentRed", lightRoot, GetAnchor(anchors, "Anchor_MonsterSpawn"),
+                new Vector3(0f, 2.75f, 0f), new Color(1.0f, 0.12f, 0.14f), 4.2f, 13.5f, true);
+            AddRoomPointLight("Light_AnechoicCyan", lightRoot, GetAnchor(anchors, "Anchor_Prop_AnechoicDish_01"),
+                new Vector3(0f, 2.7f, 0f), new Color(0.18f, 0.80f, 1.0f), 2.8f, 12.0f, true);
+            AddRoomPointLight("Light_ElevatorAmber", lightRoot, GetAnchor(anchors, "Anchor_Elevator"),
+                new Vector3(0f, 2.5f, 1.4f), new Color(1.0f, 0.65f, 0.20f), 3.0f, 10.0f, false);
+
+            // 5 box-projected real-time Reflection Probes for crisp wet concrete & metallic PBR reflections
+            CreateReflectionProbe("Probe_MainSpine", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_06"), new Vector3(24f, 4.0f, 6.5f));
+            CreateReflectionProbe("Probe_ContainmentBay", probeRoot, GetAnchor(anchors, "Anchor_MonsterSpawn"), new Vector3(13f, 4.0f, 13f));
+            CreateReflectionProbe("Probe_AnechoicLab", probeRoot, GetAnchor(anchors, "Anchor_Prop_AnechoicDish_01"), new Vector3(16f, 4.0f, 12f));
+            CreateReflectionProbe("Probe_CentralAtrium", probeRoot, GetAnchor(anchors, "Anchor_Waypoint_04"), new Vector3(12f, 4.0f, 11f));
+            CreateReflectionProbe("Probe_FloodedTunnel", probeRoot, GetAnchor(anchors, "Anchor_WaterZone_03"), new Vector3(16f, 4.0f, 7.5f));
+
+            Debug.Log($"[EchoOfFloor] PBR lighting built: {flickCount} bulkhead lights ({shadowBudget} soft-shadowed) + 3 hero room lights + 5 box-projected ReflectionProbes.");
+        }
+
+        private static void AddRoomPointLight(string name, Transform parent, Transform anchor, Vector3 offset,
+            Color color, float intensity, float range, bool softShadows)
+        {
+            if (anchor == null) return;
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = anchor.TransformPoint(offset);
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = softShadows ? LightShadows.Soft : LightShadows.None;
+            l.shadowStrength = 0.85f;
+        }
+
+        private static void CreateReflectionProbe(string name, Transform parent, Transform anchor, Vector3 size)
+        {
+            if (anchor == null) return;
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = anchor.position + Vector3.up * 1.8f;
+
+            ReflectionProbe probe = go.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+            probe.resolution = 128;
+            probe.boxProjection = true;
+            probe.size = size;
+            probe.intensity = 1.1f;
+            probe.hdr = true;
         }
 
         private static void BuildReverbZones(Dictionary<string, Transform> anchors)

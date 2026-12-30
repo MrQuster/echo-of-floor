@@ -87,5 +87,37 @@ namespace EchoOfFloor.Editor
                 importer.defaultSampleSettings = settings;
             }
         }
+
+        private void OnPreprocessTexture()
+        {
+            string path = assetPath.Replace('\\', '/');
+            if (!path.StartsWith("Assets/Textures/PBR/"))
+                return;
+
+            TextureImporter importer = assetImporter as TextureImporter;
+            if (importer == null)
+                return;
+
+            importer.mipmapEnabled = true;
+            importer.anisoLevel = 4;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.textureCompression = TextureImporterCompression.Compressed;
+
+            if (path.EndsWith("_BumpMap.png"))
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.sRGBTexture = false;
+            }
+            else if (path.EndsWith("_MaskMap.png"))
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = false;
+            }
+            else
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+            }
+        }
     }
 }

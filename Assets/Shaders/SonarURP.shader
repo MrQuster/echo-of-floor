@@ -2,14 +2,22 @@ Shader "EchoOfFloor/SonarURP"
 {
     Properties
     {
-        _BaseColor ("Base Dark Color", Color) = (0.008, 0.012, 0.024, 1)
+        _BaseColor ("Base Color Tint", Color) = (0.28, 0.30, 0.34, 1)
+        _BaseMap ("Albedo (RGB)", 2D) = "white" {}
+        _BumpMap ("Normal Map", 2D) = "bump" {}
+        _BumpScale ("Normal Scale", Range(0.0, 2.5)) = 1.0
+        _MaskMap ("Mask (R=Metal G=AO B=Height A=Smooth)", 2D) = "white" {}
+        _Metallic ("Metallic", Range(0.0, 1.0)) = 0.0
+        _Smoothness ("Smoothness", Range(0.0, 1.0)) = 0.35
+        _OcclusionStrength ("Occlusion Strength", Range(0.0, 1.0)) = 1.0
+        _EnvReflectionIntensity ("Reflection Probe Strength", Range(0.0, 2.0)) = 1.0
         _ScanlineScale ("World Grid Scale", Range(0.25, 8.0)) = 2.0
         _GridIntensity ("Grid Intensity", Range(0.0, 2.0)) = 0.65
         _EdgeIntensity ("Edge Fresnel Intensity", Range(0.0, 3.0)) = 1.35
         _LeadingGlow ("Leading Ring Glow", Range(0.5, 5.0)) = 2.4
-        _CloseRimRadius ("Player Close Rim Radius", Range(0.3, 4.0)) = 1.3
-        _CloseRimStrength ("Player Close Rim Strength", Range(0.0, 1.0)) = 0.28
-        _CloseRimColor ("Player Close Rim Color", Color) = (0.14, 0.42, 0.58, 1)
+        _CloseRimRadius ("Player Close Rim Radius", Range(0.3, 4.0)) = 1.5
+        _CloseRimStrength ("Player Close Rim Strength", Range(0.0, 1.0)) = 0.32
+        _CloseRimColor ("Player Close Rim Color", Color) = (0.14, 0.48, 0.66, 1)
         _EmissiveHint ("Emissive Hint Color", Color) = (0.0, 0.0, 0.0, 1)
         _EmissiveStrength ("Emissive Hint Strength", Range(0.0, 4.0)) = 0.0
     }
@@ -26,7 +34,7 @@ Shader "EchoOfFloor/SonarURP"
 
         Pass
         {
-            Name "SonarForward"
+            Name "SonarPBRForward"
             Tags { "LightMode" = "UniversalForward" }
 
             ZWrite On
@@ -36,15 +44,34 @@ Shader "EchoOfFloor/SonarURP"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 3.5
+
+            // URP 14 PBR lights, soft shadows & box-projected reflection probes
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             #define MAX_SONAR_WAVES 8
 
+            TEXTURE2D(_BaseMap);  SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_BumpMap);  SAMPLER(sampler_BumpMap);
+            TEXTURE2D(_MaskMap);  SAMPLER(sampler_MaskMap);
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                float4 _BaseMap_ST;
+                float _BumpScale;
+                float _Metallic;
+                float _Smoothness;
+                float _OcclusionStrength;
+                float _EnvReflectionIntensity;
                 float _ScanlineScale;
                 float _GridIntensity;
                 float _EdgeIntensity;
@@ -66,6 +93,8 @@ Shader "EchoOfFloor/SonarURP"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
+                float4 tangentOS  : TANGENT;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -73,8 +102,10 @@ Shader "EchoOfFloor/SonarURP"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
-                float3 normalWS   : TEXCOORD1;
-                float  fogFactor  : TEXCOORD2;
+                half3  normalWS   : TEXCOORD1;
+                half4  tangentWS  : TEXCOORD2;
+                float2 uv         : TEXCOORD3;
+                float  fogFactor  : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -105,8 +136,6 @@ Shader "EchoOfFloor/SonarURP"
                 float gridYZ = 1.0 - saturate(min(lineDist.y, lineDist.z) - 0.15);
 
                 float grid = gridYZ * blend.x + gridXZ * blend.y + gridXY * blend.z;
-
-                // Subtle fine horizontal contour scanlines for architectural depth reading
                 float scan = 1.0 - smoothstep(0.0, 0.14, abs(frac(worldPos.y * 6.0) - 0.5));
                 return saturate(grid * 0.88 + scan * 0.28);
             }
@@ -119,11 +148,14 @@ Shader "EchoOfFloor/SonarURP"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
-                VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS);
+                VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS, input.tangentOS);
 
+                real sign = input.tangentOS.w * GetOddNegativeScale();
                 output.positionCS = posInputs.positionCS;
                 output.positionWS = posInputs.positionWS;
                 output.normalWS = normInputs.normalWS;
+                output.tangentWS = half4(normInputs.tangentWS, sign);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.fogFactor = ComputeFogFactor(posInputs.positionCS.z);
                 return output;
             }
@@ -133,24 +165,58 @@ Shader "EchoOfFloor/SonarURP"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
-                float3 normalWS = normalize(input.normalWS);
-                float3 viewDirWS = normalize(GetWorldSpaceViewDir(input.positionWS));
+                // Sample PBR maps
+                half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                half3 albedo = baseSample.rgb * _BaseColor.rgb;
+                half4 maskSample = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, input.uv);
+                half metallic = saturate(lerp(_Metallic, maskSample.r, 0.85));
+                half occlusion = lerp(1.0h, maskSample.g, _OcclusionStrength);
+                half smoothness = saturate(maskSample.a * max(_Smoothness, 0.15) * 1.45);
+
+                half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+                half sgn = input.tangentWS.w;
+                half3 bitangentWS = sgn * cross(input.normalWS.xyz, input.tangentWS.xyz);
+                half3x3 tbn = half3x3(input.tangentWS.xyz, bitangentWS, input.normalWS.xyz);
+                half3 normalWS = normalize(mul(normalTS, tbn));
+                half3 viewDirWS = normalize(GetWorldSpaceViewDir(input.positionWS));
+
+                // Evaluate full URP PBR lighting: Point/Spot emergency lights, soft shadows & Reflection Probes
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.normalWS = normalWS;
+                inputData.viewDirectionWS = viewDirWS;
+                inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                inputData.fogCoord = input.fogFactor;
+                inputData.bakedGI = SampleSH(normalWS) * _EnvReflectionIntensity;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                inputData.shadowMask = half4(1, 1, 1, 1);
+
+                SurfaceData surfaceData = (SurfaceData)0;
+                surfaceData.albedo = albedo;
+                surfaceData.metallic = metallic;
+                surfaceData.specular = half3(0, 0, 0);
+                surfaceData.smoothness = smoothness;
+                surfaceData.normalTS = normalTS;
+                surfaceData.occlusion = occlusion;
+                surfaceData.emission = _EmissiveHint.rgb * _EmissiveStrength;
+                surfaceData.alpha = 1.0h;
+
+                half4 pbrColor = UniversalFragmentPBR(inputData, surfaceData);
+                float3 finalColor = pbrColor.rgb;
+
+                // Subtle close-range ambient Fresnel edge around _PlayerPos
                 float ndotv = saturate(dot(normalWS, viewDirWS));
                 float fresnel = pow(1.0 - ndotv, 2.35);
-
-                // Pitch-black horror baseline (#020306)
-                float3 finalColor = _BaseColor.rgb;
-
-                // Close-range ambient Fresnel edge around _PlayerPos so corners are always readable
                 float playerDist = distance(input.positionWS, _PlayerPos);
                 float closeAtten = 1.0 - smoothstep(0.15, _CloseRimRadius, playerDist);
                 closeAtten *= closeAtten;
                 float closeFill = closeAtten * (0.045 + fresnel * 0.95) * _CloseRimStrength;
                 finalColor += _CloseRimColor.rgb * closeFill;
 
-                // Triplanar architectural grid & contour lines
-                float gridPattern = ComputeTriplanarGrid(input.positionWS, normalWS, _ScanlineScale);
+                // Multi-wave acoustic sonar highlight modulated by PBR normal/albedo detail
+                float gridPattern = ComputeTriplanarGrid(input.positionWS, input.normalWS, _ScanlineScale);
                 float normalEdge = saturate(fresnel * 1.15 + pow(1.0 - abs(normalWS.y), 3.0) * 0.18);
+                float detailBoost = lerp(0.75, 1.35, saturate(maskSample.b * 0.6 + occlusion * 0.4));
 
                 int count = clamp(_SonarCount, 0, MAX_SONAR_WAVES);
 
@@ -168,7 +234,6 @@ Shader "EchoOfFloor/SonarURP"
                     if (intensity <= 0.001 || currentRadius <= 0.001)
                         continue;
 
-                    // Squared-distance early-out skips sqrt() outside the wave's bounding shell
                     float3 delta = input.positionWS - originRadius.xyz;
                     float outerBound = currentRadius + 0.65;
                     float distSq = dot(delta, delta);
@@ -184,34 +249,23 @@ Shader "EchoOfFloor/SonarURP"
                     float behindFront = currentRadius - dist;
 
                     float3 waveCol = GetWaveColor(params.w);
-
-                    // Crisp luminous leading edge ring
                     float lead = exp(-pow(behindFront / max(waveWidth * 0.24, 0.09), 2.0));
                     float innerCore = exp(-pow(behindFront / max(waveWidth * 0.09, 0.04), 2.0));
-
-                    // Trailing echo decay behind the wavefront
                     float trailMask = smoothstep(-0.2, 0.22, behindFront) * (1.0 - saturate(behindFront / trailWidth));
                     trailMask = pow(trailMask, 1.45);
 
-                    // Spatial falloff toward max wave reach
                     float distFade = 1.0 - smoothstep(maxRadius * 0.55, maxRadius, dist);
                     float totalWeight = intensity * distFade;
 
-                    // Surface response: sharp ring + trailing triplanar scan grid + silhouette Fresnel
                     float ringTerm = (lead * 1.05 + innerCore * 0.95) * _LeadingGlow;
-                    float surfaceTerm = trailMask * (0.14 + gridPattern * _GridIntensity + normalEdge * _EdgeIntensity);
+                    float surfaceTerm = trailMask * (0.14 + gridPattern * _GridIntensity + normalEdge * _EdgeIntensity) * detailBoost;
 
-                    // High-energy white-tinted leading filament
                     float3 ringColor = lerp(waveCol, float3(0.95, 0.99, 1.0), innerCore * 0.48);
-                    float3 bodyColor = waveCol * surfaceTerm + ringColor * ringTerm;
+                    float3 bodyColor = waveCol * (surfaceTerm * (0.55 + albedo * 1.6)) + ringColor * ringTerm;
 
-                    // Subtle traveling harmonic ripple inside the wake
                     float pulse = 0.85 + 0.15 * sin(dist * 7.5 - currentRadius * 4.0);
                     finalColor += bodyColor * pulse * totalWeight;
                 }
-
-                // Subtle persistent emissive hint for LEDs, monitors, warning beacons, monster core
-                finalColor += _EmissiveHint.rgb * _EmissiveStrength;
 
                 finalColor = MixFog(finalColor, input.fogFactor);
                 return half4(finalColor, 1.0);
@@ -343,5 +397,5 @@ Shader "EchoOfFloor/SonarURP"
         }
     }
 
-    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+    FallBack "Universal Render Pipeline/Lit"
 }

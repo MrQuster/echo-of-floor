@@ -111,6 +111,15 @@ cd ~/Games/EchoOfFloor && ./install-linux.sh
 
 ---
 
+## Графика, PBR-текстуры, свет, тени и отражения
+
+- **8 бесшовных PBR-наборов (24 текстуры 512×512 в `Assets/Textures/PBR/`):** `ConcreteWall`, `ConcreteFloor`, `IndustrialMetal`, `RustyPipe`, `AcousticFoam`, `GrateMetal`, `WarningStripe`, `StalkerSkin` (`_BaseMap` sRGB + tangent-space `_BumpMap` + `_MaskMap` `R=Metallic / G=AO / B=Height / A=Smoothness`).
+- **Полноценный URP 14 PBR + 8 акустических волн (`SonarURP.shader`):** расчёт `UniversalFragmentPBR` с реальными `Point`/`Spot`-источниками, мягкими тенями (`Soft Shadows`, 2048/1024 shadow maps) и наложением многоволнового сонара с нормальной/детализированной модуляцией.
+- **Отражения в реальном времени:** **5 `ReflectionProbe` с `boxProjection = true`** (`Main Spine`, `Containment Bay`, `Anechoic Lab`, `Central Atrium`, `Flooded Tunnel`) + `GlossyEnvironmentReflection` и спекуляр-блики от динамических источников света в `SonarWaterURP.shader`.
+- **Атмосферное освещение:** аварийные светильники с миганием (`FlickeringLight.cs`, Perlin noise + редкие просадки питания), алый свет камеры №4, холодный циан безэховой камеры, тёплый янтарь у лифта и ручной `SpotLight` на сонаре игрока с мягкими тенями.
+
+---
+
 ## Оптимизации (Zero-GC + SRP Batcher + GPU)
 
 - **URP SRP Batcher & GPU Instancing:** оба шейдера (`SonarURP.shader`, `SonarWaterURP.shader`) содержат `#pragma multi_compile_instancing` и `CBUFFER_START(UnityPerMaterial)`, а глобальные массивы волн находятся вне буфера материала.
