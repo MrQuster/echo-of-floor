@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EchoOfFloor
 {
     /// <summary>
-    /// Freight elevator extraction door. Locked until 3/3 breakers are active.
+    /// Freight elevator extraction door. Locked until 5/5 breakers are active.
     /// Calling triggers a loud 35m acoustic bell wave and a tense 5-second arrival
     /// countdown before sliding DoorLeft and DoorRight open.
     /// </summary>
@@ -35,6 +35,8 @@ namespace EchoOfFloor
         private Vector3 _leftClosedPos;
         private Vector3 _rightClosedPos;
         private float _arrivalTimer;
+        private float _opening;
+        private bool _cleared;
         private MaterialPropertyBlock _indicatorBlock;
 
         private void Awake()
@@ -70,18 +72,22 @@ namespace EchoOfFloor
                 }
             }
 
-            if (IsOpen)
+            if (IsOpen && _opening < 1f)
             {
+                _opening = Mathf.MoveTowards(_opening, 1f, doorSlideSpeed * Time.deltaTime);
+                float travel = Mathf.SmoothStep(0f, 1f, _opening);
                 if (doorLeft != null)
-                    doorLeft.localPosition = Vector3.MoveTowards(doorLeft.localPosition, _leftClosedPos + leftOpenOffset, doorSlideSpeed * Time.deltaTime);
+                    doorLeft.localPosition = _leftClosedPos + leftOpenOffset * travel;
                 if (doorRight != null)
-                    doorRight.localPosition = Vector3.MoveTowards(doorRight.localPosition, _rightClosedPos + rightOpenOffset, doorSlideSpeed * Time.deltaTime);
+                    doorRight.localPosition = _rightClosedPos + rightOpenOffset * travel;
             }
         }
 
-        private void OnTriggerEnter(Collider other)
+        // The capsule enters before its centre crosses the threshold. Recheck while
+        // inside, including when a player waited against the closing plane.
+        private void OnTriggerStay(Collider other)
         {
-            if (!IsOpen)
+            if (!IsOpen || _opening < 0.8f || _cleared || GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing)
                 return;
 
             if (other.CompareTag("Player") || other.GetComponentInParent<PlayerController>() != null)
@@ -89,8 +95,8 @@ namespace EchoOfFloor
                 // Require the player to actually step past the open door threshold into the cabin
                 if (transform.InverseTransformPoint(other.transform.position).z < 0.15f)
                 {
-                    if (GameManager.Instance != null)
-                        GameManager.Instance.TriggerVictory();
+                    _cleared = true;
+                    GameManager.Instance.TriggerVictory();
                 }
             }
         }
@@ -100,7 +106,7 @@ namespace EchoOfFloor
             if (!IsPowered)
             {
                 int active = GameManager.Instance != null ? GameManager.Instance.BreakersActive : 0;
-                int req = GameManager.Instance != null ? GameManager.Instance.BreakersRequired : 3;
+                int req = GameManager.Instance != null ? GameManager.Instance.BreakersRequired : 5;
                 return $"НЕТ ПИТАНИЯ ({active}/{req})";
             }
 

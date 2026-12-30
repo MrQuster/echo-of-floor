@@ -2,6 +2,7 @@ Shader "EchoOfFloor/SonarURP"
 {
     Properties
     {
+        _Dampness ("Surface dampness", Range(0,1)) = 0
         _BaseColor ("Base Color Tint", Color) = (0.28, 0.30, 0.34, 1)
         _BaseMap ("Albedo (RGB)", 2D) = "white" {}
         _BumpMap ("Normal Map", 2D) = "bump" {}
@@ -52,6 +53,7 @@ Shader "EchoOfFloor/SonarURP"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile _ _FORWARD_PLUS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -65,6 +67,7 @@ Shader "EchoOfFloor/SonarURP"
             TEXTURE2D(_MaskMap);  SAMPLER(sampler_MaskMap);
 
             CBUFFER_START(UnityPerMaterial)
+                float _Dampness;
                 half4 _BaseColor;
                 float4 _BaseMap_ST;
                 float _BumpScale;
@@ -110,17 +113,7 @@ Shader "EchoOfFloor/SonarURP"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            float3 GetWaveColor(float waveType)
-            {
-                // 0 = Player Cyan, 1 = Nut Amber, 2 = Monster Crimson, 3 = Breaker/Alarm Gold
-                if (waveType < 0.5)
-                    return float3(0.09, 0.88, 1.00);
-                if (waveType < 1.5)
-                    return float3(1.00, 0.66, 0.14);
-                if (waveType < 2.5)
-                    return float3(1.00, 0.11, 0.16);
-                return float3(1.00, 0.84, 0.24);
-            }
+            #include "AcousticFront.hlsl"
 
             float ComputeTriplanarGrid(float3 worldPos, float3 worldNormal, float scale)
             {
@@ -169,11 +162,18 @@ Shader "EchoOfFloor/SonarURP"
                 half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = baseSample.rgb * _BaseColor.rgb;
                 half4 maskSample = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, input.uv);
-                half metallic = saturate(lerp(_Metallic, maskSample.r, 0.85));
+                half metallic = saturate(_Metallic * (0.42h + maskSample.r * 0.72h));
                 half occlusion = lerp(1.0h, maskSample.g, _OcclusionStrength);
                 half smoothness = saturate(maskSample.a * max(_Smoothness, 0.15) * 1.45);
 
-                half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+                // Broad mineral stains break up repeated tile detail. Damp patches
+                // darken porous floors and flatten only the small normal detail.
+                float2 stainUV = input.positionWS.xz * 0.147 + input.positionWS.y * float2(0.04, 0.12);
+                half mineral = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, stainUV).b;
+                half damp = _Dampness * smoothstep(0.34, 0.64, mineral * 0.72 + maskSample.b * 0.28);
+                albedo *= 1.0h - 0.33h * damp;
+                smoothness = lerp(smoothness, 0.83h, damp);
+                half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale * (1.0h - 0.68h * damp));
                 half sgn = input.tangentWS.w;
                 half3 bitangentWS = sgn * cross(input.normalWS.xyz, input.tangentWS.xyz);
                 half3x3 tbn = half3x3(input.tangentWS.xyz, bitangentWS, input.normalWS.xyz);
@@ -215,9 +215,11 @@ Shader "EchoOfFloor/SonarURP"
 
                 // Multi-wave acoustic sonar highlight modulated by PBR normal/albedo detail
                 float gridPattern = ComputeTriplanarGrid(input.positionWS, input.normalWS, _ScanlineScale);
-                float normalEdge = saturate(fresnel * 1.15 + pow(1.0 - abs(normalWS.y), 3.0) * 0.18);
+                float bevel = saturate(length(fwidth(input.normalWS)) * 2.4);
+                float normalEdge = saturate(fresnel + bevel + 0.09 * (1.0 - abs(normalWS.y)));
                 float detailBoost = lerp(0.75, 1.35, saturate(maskSample.b * 0.6 + occlusion * 0.4));
 
+                float footprint = length(fwidth(input.positionWS));
                 int count = clamp(_SonarCount, 0, MAX_SONAR_WAVES);
 
                 [loop]
@@ -235,7 +237,7 @@ Shader "EchoOfFloor/SonarURP"
                         continue;
 
                     float3 delta = input.positionWS - originRadius.xyz;
-                    float outerBound = currentRadius + 0.65;
+                    float outerBound = currentRadius + waveWidth * 0.45;
                     float distSq = dot(delta, delta);
                     if (distSq > outerBound * outerBound)
                         continue;
@@ -249,22 +251,16 @@ Shader "EchoOfFloor/SonarURP"
                     float behindFront = currentRadius - dist;
 
                     float3 waveCol = GetWaveColor(params.w);
-                    float lead = exp(-pow(behindFront / max(waveWidth * 0.24, 0.09), 2.0));
-                    float innerCore = exp(-pow(behindFront / max(waveWidth * 0.09, 0.04), 2.0));
-                    float trailMask = smoothstep(-0.2, 0.22, behindFront) * (1.0 - saturate(behindFront / trailWidth));
-                    trailMask = pow(trailMask, 1.45);
-
-                    float distFade = 1.0 - smoothstep(maxRadius * 0.55, maxRadius, dist);
-                    float totalWeight = intensity * distFade;
-
-                    float ringTerm = (lead * 1.05 + innerCore * 0.95) * _LeadingGlow;
-                    float surfaceTerm = trailMask * (0.14 + gridPattern * _GridIntensity + normalEdge * _EdgeIntensity) * detailBoost;
-
-                    float3 ringColor = lerp(waveCol, float3(0.95, 0.99, 1.0), innerCore * 0.48);
-                    float3 bodyColor = waveCol * (surfaceTerm * (0.55 + albedo * 1.6)) + ringColor * ringTerm;
-
-                    float pulse = 0.85 + 0.15 * sin(dist * 7.5 - currentRadius * 4.0);
-                    finalColor += bodyColor * pulse * totalWeight;
+                    float2 front = PressureFront(behindFront, waveWidth, footprint);
+                    float trail = smoothstep(0, waveWidth * 0.21, behindFront)
+                                * (1.0 - smoothstep(0, trailWidth, behindFront));
+                    float weight = intensity * (1.0 - smoothstep(maxRadius * 0.58, maxRadius, dist));
+                    float incidence = abs(dot(normalWS, delta / max(0.001, dist)));
+                    float ring = (front.x + front.y) * _LeadingGlow * (0.55 + 0.45 * incidence);
+                    float detail = trail * (0.059 + gridPattern * _GridIntensity
+                                         + normalEdge * _EdgeIntensity) * detailBoost;
+                    float3 edgeColor = lerp(waveCol, 1.0.xxx, front.x * 0.27);
+                    finalColor += (edgeColor * ring + waveCol * detail * (0.48 + albedo)) * weight;
                 }
 
                 finalColor = MixFog(finalColor, input.fogFactor);

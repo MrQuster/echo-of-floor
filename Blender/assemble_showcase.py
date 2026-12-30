@@ -2,7 +2,7 @@
 Echo of Floor: Protocol B4 — Master Scene Assembler & Showcase Renderer
 Blender 5.3.1 headless script.
 
-Opens EchoOfFloor_Map.blend, appends all 16 props (preserving full child hierarchies
+Opens EchoOfFloor_Map.blend, appends all 17 props (preserving full child hierarchies
 & rich PBR materials) from EchoOfFloor_Props.blend, places every prop at its exact
 MapLayoutSpec.json anchor, appends rigged BlindStalker ("Слухач") from
 EchoOfFloor_Stalker.blend, saves EchoOfFloor_CompleteScene.blend, and renders 3
@@ -26,7 +26,7 @@ COMPLETE_BLEND = os.path.join(PROJECT_ROOT, "Blender", "EchoOfFloor_CompleteScen
 SPEC_JSON = os.path.join(PROJECT_ROOT, "Assets", "Data", "MapLayoutSpec.json")
 
 RENDERS_DIR = os.path.join(PROJECT_ROOT, "Renders")
-ARTIFACT_DIR = "/home/honey/.gemini/antigravity/brain/dd42999e-2f57-4024-9640-760100415a7e"
+ARTIFACT_DIR = os.path.join(PROJECT_ROOT, "Build", "BlenderProofs")
 
 os.makedirs(RENDERS_DIR, exist_ok=True)
 os.makedirs(ARTIFACT_DIR, exist_ok=True)
@@ -152,7 +152,7 @@ def load_prop_templates():
     with bpy.data.libraries.load(PROPS_BLEND, link=False) as (data_from, data_to):
         want = [n for n in data_from.objects if n.startswith("Prop_") or n in {
             "DoorLeft", "DoorRight", "DoorPivot", "LockerDoor",
-            "LeverPivot", "LeverHandle", "IndicatorLED", "PulseRingLED"
+            "LeverPivot", "LeverHandle", "IndicatorLED", "PulseRingLED", "ChargeNeedle", "Phosphor"
         }]
         data_to.objects = want
 
@@ -510,6 +510,13 @@ def main():
         instance_hierarchy(root_tpl, children_map, aname.replace("Anchor_", "Placed_"), pos, rot_z, props_coll)
         placed_count += 1
 
+    # Unity and the Blender master share one survey for the suspended fixtures.
+    with open(os.path.join(PROJECT_ROOT, "Assets/Data/StripLayout.json"), encoding="utf-8") as source:
+        for index, lamp in enumerate(json.load(source)["lamps"], 1):
+            instance_hierarchy(prop_roots["Prop_StripLight"], children_map, f"Strip_{index:02d}",
+                               (-lamp["x"], -lamp["z"], 3.04), -lamp["yaw"], props_coll)
+            placed_count += 1
+
     # Remove unplaced appended template objects from memory so blend stays clean
     for obj in list(prop_roots.values()):
         if obj.name not in [o.name for o in props_coll.objects]:
@@ -532,11 +539,23 @@ def main():
         if "Walk_Stalk" in actions:
             apply_action_frame(rig, actions["Walk_Stalk"], 18)
 
+    bpy.ops.import_scene.fbx(filepath=os.path.join(PROJECT_ROOT, "Assets/Models/Map/FloorB4_Signs.fbx"))
+    for key, rgb in {"Enamel": (0.012, 0.018, 0.023), "Power": (1, 0.47, 0.03),
+                     "Letter": (0.75, 0.84, 0.89), "Index": (0.25, 0.65, 0.83)}.items():
+        material = bpy.data.materials.get("Way_" + key)
+        if material:
+            material.diffuse_color = (*rgb, 1)
+            shader = get_bsdf(material)
+            if shader:
+                shader.inputs["Base Color"].default_value = (*rgb, 1)
+    scene.render.fps = 30
     # 4. Save clean populated master blend BEFORE render-only lighting/shader overrides
     bpy.ops.wm.save_as_mainfile(filepath=COMPLETE_BLEND)
     blend_mb = os.path.getsize(COMPLETE_BLEND) / (1024 * 1024)
     print(f"[Assembly] Saved {COMPLETE_BLEND} ({blend_mb:.2f} MB)")
 
+    if os.environ.get("EOF_SKIP_PROOFS"):
+        return
     engine = configure_render(scene, samples=32)
     print(f"[Render] Using engine: {engine}")
 

@@ -104,7 +104,7 @@ namespace EchoOfFloor
         {
             if (_sonarFill != null && sonarManager != null)
             {
-                _sonarFill.fillAmount = sonarManager.CooldownNormalized;
+                SetMeter(_sonarFill, sonarManager.CooldownNormalized);
                 bool canPing = sonarManager.CanPing;
                 if (!_hasCanPingState || canPing != _lastCanPing)
                 {
@@ -145,14 +145,14 @@ namespace EchoOfFloor
             if (_noiseFill != null && player != null)
             {
                 float n = player.CurrentNoiseLevel;
-                _noiseFill.fillAmount = Mathf.Lerp(_noiseFill.fillAmount, Mathf.Clamp01(n), Time.unscaledDeltaTime * 12f);
+                SetMeter(_noiseFill, Mathf.Lerp(_noiseFill.rectTransform.anchorMax.x, Mathf.Clamp01(n), Time.unscaledDeltaTime * 12f));
                 _noiseFill.color = n < 0.35f ? NoiseLowColor : (n < 0.70f ? NoiseMidColor : NoiseHighColor);
             }
 
             if (_staminaFill != null && player != null)
             {
                 float s = player.Stamina01;
-                _staminaFill.fillAmount = s;
+                SetMeter(_staminaFill, s);
                 if (_staminaGroup != null)
                     _staminaGroup.alpha = Mathf.MoveTowards(_staminaGroup.alpha, s < 0.99f ? 0.92f : 0.18f, Time.unscaledDeltaTime * 4f);
             }
@@ -185,7 +185,8 @@ namespace EchoOfFloor
 
             if (_gameplayGroup != null)
             {
-                bool showGameplay = GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing;
+                bool showGameplay = (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing)
+                    && (CutsceneDirector.Instance == null || !CutsceneDirector.Instance.IsInCutscene);
                 float targetAlpha = showGameplay ? 1f : 0f;
                 if (!Mathf.Approximately(_gameplayGroup.alpha, targetAlpha))
                     _gameplayGroup.alpha = Mathf.MoveTowards(_gameplayGroup.alpha, targetAlpha, Time.unscaledDeltaTime * 4.5f);
@@ -421,20 +422,24 @@ namespace EchoOfFloor
             subRt.anchorMin = new Vector2(0.5f, 0f);
             subRt.anchorMax = new Vector2(0.5f, 0f);
             subRt.pivot = new Vector2(0.5f, 0f);
-            subRt.anchoredPosition = new Vector2(0f, 76f);
-            subRt.sizeDelta = new Vector2(1060f, 94f);
+            subRt.anchoredPosition = new Vector2(0f, 105f);
+            subRt.sizeDelta = new Vector2(1030f, 134f);
             Image subBg = subGo.AddComponent<Image>();
             subBg.color = new Color(0.01f, 0.02f, 0.035f, 0.80f);
             subBg.raycastTarget = false;
             _subtitleGroup = subGo.AddComponent<CanvasGroup>();
             _subtitleGroup.alpha = 0f;
             _subtitleSpeakerText = CreateText(subRt, "SubtitleSpeaker", "", 15, TextAnchor.UpperCenter,
-                new Vector2(0f, 0.62f), new Vector2(1f, 1f), new Vector2(24f, 0f), new Vector2(-24f, -8f),
+                new Vector2(0f, 0.72f), new Vector2(1f, 1f), new Vector2(24f, 0f), new Vector2(-24f, -8f),
                 new Color(0.32f, 0.88f, 1.0f, 0.94f));
             _subtitleBodyText = CreateText(subRt, "SubtitleBody", "", 22, TextAnchor.MiddleCenter,
-                new Vector2(0f, 0f), new Vector2(1f, 0.72f), new Vector2(28f, 8f), new Vector2(-28f, -2f),
+                new Vector2(0f, 0f), new Vector2(1f, 0.76f), new Vector2(28f, 8f), new Vector2(-28f, -2f),
                 new Color(0.93f, 0.96f, 0.99f, 0.98f));
             _subtitleBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _subtitleBodyText.resizeTextForBestFit = true;
+            _subtitleBodyText.resizeTextMinSize = 17;
+            _subtitleBodyText.resizeTextMaxSize = 23;
+            _subtitleBodyText.verticalOverflow = VerticalWrapMode.Truncate;
 
             // Bottom-left Sonar cooldown bar
             Text sonarLbl = CreateText(gpRoot, "SonarLabel", "СОНАР [ЛКМ / ПРОБЕЛ]", 15, TextAnchor.LowerLeft,
@@ -460,9 +465,9 @@ namespace EchoOfFloor
             _noiseFill = CreateBar(gpRoot, "NoiseBar", new Vector2(1f, 0f), new Vector2(-206f, 48f), new Vector2(164f, 7f), new Color(0.16f, 0.85f, 0.95f, 0.85f));
 
             // Subtle bottom-center control hint
-            Text hintTxt = CreateText(gpRoot, "HintText", "[SHIFT] БЕГ   [CTRL] ПРИСЕД   [ПКМ/G] ГАЙКА   [E] ДЕЙСТВИЕ", 13, TextAnchor.LowerCenter,
+            Text hintTxt = CreateText(gpRoot, "HintText", "[SHIFT] БЕГ   [CTRL] ПРИСЕД   [ПКМ/G] ГАЙКА   [E] ДЕЙСТВИЕ", 15, TextAnchor.LowerCenter,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-420f, 20f), new Vector2(420f, 42f),
-                new Color(0.58f, 0.68f, 0.74f, 0.42f));
+                new Color(0.68f, 0.76f, 0.79f, 0.65f));
             hintTxt.font = mono;
 
             // State overlay panel (Pause / Caught / Victory)
@@ -508,6 +513,13 @@ namespace EchoOfFloor
             return img;
         }
 
+        private static void SetMeter(Image image, float fraction)
+        {
+            Vector2 edge = new Vector2(Mathf.Clamp01(fraction), 1f);
+            if (image.rectTransform.anchorMax != edge)
+                image.rectTransform.anchorMax = edge;
+        }
+
         private Image CreateBar(RectTransform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color fillColor)
         {
             GameObject bgGo = new GameObject(name);
@@ -531,9 +543,7 @@ namespace EchoOfFloor
             fRt.offsetMax = Vector2.zero;
             Image fImg = fillGo.AddComponent<Image>();
             fImg.color = fillColor;
-            fImg.type = Image.Type.Filled;
-            fImg.fillMethod = Image.FillMethod.Horizontal;
-            fImg.fillAmount = 1f;
+            SetMeter(fImg, 1f);
             fImg.raycastTarget = false;
             return fImg;
         }

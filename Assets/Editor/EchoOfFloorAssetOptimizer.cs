@@ -22,7 +22,9 @@ namespace EchoOfFloor.Editor
             if (importer == null)
                 return;
 
-            importer.meshCompression = ModelImporterMeshCompression.Medium;
+            // Preserve millimetre spacing of the raised lettering over a 78 m span.
+            importer.meshCompression = path.EndsWith("FloorB4_Signs.fbx")
+                ? ModelImporterMeshCompression.Off : ModelImporterMeshCompression.Medium;
             importer.optimizeMeshPolygons = true;
             importer.optimizeMeshVertices = true;
             importer.importCameras = false;
@@ -35,7 +37,6 @@ namespace EchoOfFloor.Editor
             {
                 importer.animationType = ModelImporterAnimationType.Generic;
                 importer.skinWeights = ModelImporterSkinWeights.Standard;
-                importer.maxBonesPerVertex = 4;
                 importer.importAnimation = true;
                 importer.resampleCurves = true;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -45,6 +46,31 @@ namespace EchoOfFloor.Editor
                 importer.animationType = ModelImporterAnimationType.None;
                 importer.importAnimation = false;
             }
+        }
+
+        internal static bool Loops(string clip)
+        {
+            switch (clip.Substring(clip.LastIndexOf('|') + 1))
+            {
+                case "Idle_Listen":
+                case "Walk_Stalk":
+                case "Run_Chase":
+                case "Investigate_Sniff":
+                case "Search_Sweep":
+                case "Listen_Triangulate":
+                case "Track_Low":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void OnPostprocessAnimation(GameObject root, AnimationClip clip)
+        {
+            if (!assetPath.EndsWith("Creatures/BlindStalker.fbx")) return;
+            var settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = Loops(clip.name);
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
         }
 
         private void OnPreprocessAudio()

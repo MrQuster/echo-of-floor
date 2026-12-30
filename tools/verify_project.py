@@ -81,6 +81,7 @@ def count_balanced(text):
 
 def verify_fbx_files():
     expected_map = [
+        "FloorB4_Signs.fbx",
         "FloorB4_Architecture.fbx",
         "FloorB4_Colliders.fbx",
         "FloorB4_WaterZones.fbx",
@@ -94,6 +95,7 @@ def verify_fbx_files():
         "Prop_DieselGenerator.fbx",
         "Prop_ElevatorDoors.fbx",
         "Prop_EmergencyLight.fbx",
+        "Prop_StripLight.fbx",
         "Prop_HandheldSonar.fbx",
         "Prop_HidingLocker.fbx",
         "Prop_LabBench.fbx",
@@ -125,7 +127,7 @@ def verify_fbx_files():
         if ok:
             ok_count += 1
         check("FBX", fname, ok, f"{size / 1024:.1f} KB, hdr={'OK' if valid_hdr else repr(hdr)}")
-    check("FBX", "Summary 20/20 FBX valid", ok_count == 20, f"{ok_count}/20")
+    check("FBX", "Summary 22/22 FBX valid", ok_count == 22, f"{ok_count}/22")
 
 
 def verify_wav_sfx():
@@ -269,7 +271,7 @@ def verify_optimizations(cs_contents):
     for fnt in ("AdwaitaSans-Regular.ttf", "AdwaitaMono-Regular.ttf", "AdwaitaMono-Bold.ttf"):
         fp = os.path.join(ROOT, "Assets/Fonts", fnt)
         check("Menu", f"Font {fnt}", os.path.isfile(fp) and os.path.getsize(fp) > 100_000)
-    for clip in ("Search_Sweep", "Cutscene_PodBreakout", "Cutscene_CorridorStalk", "Cutscene_KillGrab", "Stun_SonarRecoil"):
+    for clip in ("Listen_Triangulate", "Track_Low", "Search_Sweep", "Cutscene_PodBreakout", "Cutscene_CorridorStalk", "Cutscene_KillGrab", "Stun_SonarRecoil"):
         check("Anim", f"Clip {clip} wired in Builder", clip in builder)
     check("Game", "5 breakers required", "breakersRequired\", 5" in builder and "breakersRequired = 5" in cs_contents.get("Assets/Scripts/Core/GameManager.cs", ""))
     check("Game", "Point-blank Sonar Stun in AI", "TriggerSonarStun" in cs_contents.get("Assets/Scripts/AI/BlindMonsterAI.cs", ""))
@@ -399,6 +401,44 @@ def verify_input_manager():
     check("Input", "Cancel axis exists", "Cancel" in axes)
 
 
+
+def verify_render_assets():
+    def read(rel):
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as source:
+            return source.read()
+
+    renderer = read("Assets/Settings/EchoOfFloor_URP_Renderer.asset")
+    pipeline = read("Assets/Settings/EchoOfFloor_URP.asset")
+    volume = read("Assets/Settings/EchoOfFloor_PostFX.asset")
+    scene = read("Assets/Scenes/Floor01_ResearchWing.unity")
+    check("PBR", "Forward+ renderer", "m_RenderingMode: 2" in renderer)
+    for flag in ("RequireDepthTexture", "ReflectionProbeBlending", "ReflectionProbeBoxProjection"):
+        check("PBR", flag, f"m_{flag}: 1" in pipeline)
+    components = re.findall(r"^  - \{fileID: (-?\d+)\}", volume, re.M)
+    local_ids = set(re.findall(r"^--- !u!114 &(-?\d+)", volume, re.M))
+    check("PBR", "All six volume effects persisted", len(set(components)) == 6
+          and set(components) <= local_ids and "0" not in components)
+    for name in ("SonarURP", "SonarWaterURP"):
+        shader = read(f"Assets/Shaders/{name}.shader")
+        check("Shader", f"{name} Forward+ and shared wavefront",
+              "_FORWARD_PLUS" in shader and '#include "AcousticFront.hlsl"' in shader
+              and "PressureFront(" in shader)
+    for name in ("Airborne", "LightShaft", "ObservationGlass"):
+        guid = re.search(r"guid: (\w+)", read(f"Assets/Shaders/{name}.shader.meta"))
+        check("Shader", f"{name} material", guid and guid[1] in read(f"Assets/Materials/Mat_{name}.mat"))
+    circuits = re.findall(r"^  circuit: (\d+)$", scene, re.M)
+    check("PBR", "18 lamps across five circuits", len(circuits) == 18 and set(circuits) == set("12345"))
+    for name, expected in (("pool", 18), ("tubes", 18), ("shaft", 18), ("chargeNeedle", 1), ("projector", 1),
+                           ("leverPivot", 5), ("indicatorLed", 10), ("statusIndicator", 1),
+                           ("doorLeft", 1), ("doorRight", 1), ("doorPivot", 16)):
+        refs = re.findall(rf"^  {name}: \{{fileID: (-?\d+)\}}$", scene, re.M)
+        check("Scene", f"{name} bindings", len(refs) == len(set(refs)) == expected and "0" not in refs)
+    check("Scene", "Direction signs in level", "value: Wayfinding" in scene)
+    story = read("Assets/Data/StoryScript.json")
+    check("Story", "No outdated three-breaker instructions", not re.search(
+        r"три (силовых )?рубильника|два из тр[её]х", story, re.I))
+
+
 def main():
     verify_fbx_files()
     verify_wav_sfx()
@@ -409,6 +449,7 @@ def main():
     verify_story_and_map_contracts(cs)
     verify_project_and_blends()
     verify_input_manager()
+    verify_render_assets()
 
     passed = sum(1 for r in results if r[0] == "PASS")
     failed = sum(1 for r in results if r[0] == "FAIL")

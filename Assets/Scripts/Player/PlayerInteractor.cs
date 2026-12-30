@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EchoOfFloor
 {
     /// <summary>
-    /// Center-screen raycast interactor detecting IInteractable targets within 2.6m.
+    /// Center-screen raycast interactor detecting IInteractable targets within 3m.
     /// Raycasts are throttled to 20 Hz (0.05s) while [E] input stays instant every frame.
     /// </summary>
     public class PlayerInteractor : MonoBehaviour
@@ -18,18 +18,20 @@ namespace EchoOfFloor
 
         private PlayerController _player;
         private float _rayTimer;
+        private int _wallMask;
         private HidingLocker _cachedLocker;
 
         private void Awake()
         {
             _player = GetComponent<PlayerController>();
+            _wallMask = LayerMask.GetMask("AcousticObstacle");
             if (playerCamera == null)
                 playerCamera = GetComponentInChildren<Camera>();
         }
 
         private void Update()
         {
-            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            if ((_player != null && _player.IsCutsceneLocked) || (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing))
             {
                 SetTarget(null, string.Empty);
                 return;
@@ -107,7 +109,8 @@ namespace EchoOfFloor
             if (Physics.SphereCast(ray, 0.16f, out RaycastHit sphereHit, interactDistance, sphereMask, QueryTriggerInteraction.Collide))
             {
                 IInteractable interactable = sphereHit.collider.GetComponentInParent<IInteractable>();
-                if (interactable != null)
+                if (interactable != null && !Physics.Linecast(ray.origin, sphereHit.point,
+                    _wallMask, QueryTriggerInteraction.Ignore))
                 {
                     SetTarget(interactable, interactable.GetPrompt());
                     return;

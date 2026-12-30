@@ -30,6 +30,21 @@ namespace EchoOfFloor
         [SerializeField] private Renderer pulseRingLedRenderer;
         [SerializeField] private HorrorAudioBank audioBank;
 
+        [SerializeField] private PlayerController player;
+        [SerializeField] private Transform chargeNeedle;
+        [SerializeField] private Light projector;
+        private Quaternion _needleRest;
+        private float _baseLight, _stride, _motion;
+        private Vector2 _lag;
+        private Vector3 _previousPosition;
+
+        public void BindInstrument(PlayerController controller, Transform needle, Light lamp)
+        {
+            player = controller;
+            chargeNeedle = needle;
+            projector = lamp;
+        }
+
         [Header("Viewmodel Pulse Feedback")]
         [SerializeField] private float recoilDistance = 0.055f;
         [SerializeField] private float recoilPitch = -7f;
@@ -37,7 +52,7 @@ namespace EchoOfFloor
         [SerializeField] private float ledFlashEmission = 3.8f;
 
         public float CooldownNormalized => pingCooldown <= 0f ? 1f : Mathf.Clamp01(1f - (_cooldownTimer / pingCooldown));
-        public bool CanPing => _cooldownTimer <= 0f && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing);
+        public bool CanPing => _cooldownTimer <= 0f && (player == null || !player.IsCutsceneLocked) && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing);
 
         private struct ActiveWave
         {
@@ -97,6 +112,9 @@ namespace EchoOfFloor
             if (pulseRingLedRenderer != null)
                 _ledBlock = new MaterialPropertyBlock();
 
+            if (chargeNeedle != null) _needleRest = chargeNeedle.localRotation;
+            if (projector != null) _baseLight = projector.intensity;
+            if (player != null) _previousPosition = player.transform.position;
             PushWavesToShaders();
         }
 
@@ -177,7 +195,7 @@ namespace EchoOfFloor
                     speed = pingSpeed;
                     duration = pingDuration;
                     width = 3.2f;
-                    intensity = 1.0f;
+                    intensity = Mathf.Lerp(0.28f, 1f, Mathf.InverseLerp(0.55f, pingLoudness, evt.Loudness));
                     break;
                 case SoundSourceType.PlayerStep:
                     waveType = 0; // Subtle cyan footstep ripple
@@ -294,12 +312,44 @@ namespace EchoOfFloor
 
             if (_vmCached && viewmodelPivot != null)
             {
-                float ease = _pulseFeedback * _pulseFeedback;
-                Vector3 targetPos = _vmRestPos + Vector3.back * (recoilDistance * ease);
-                Quaternion targetRot = _vmRestRot * Quaternion.Euler(recoilPitch * ease, 0f, 0f);
-                viewmodelPivot.localPosition = Vector3.Lerp(viewmodelPivot.localPosition, targetPos, dt * 16f);
-                viewmodelPivot.localRotation = Quaternion.Slerp(viewmodelPivot.localRotation, targetRot, dt * 16f);
+                float distance = 0f;
+                if (player != null)
+                {
+                    Vector3 offset = player.transform.position - _previousPosition;
+                    _previousPosition = player.transform.position;
+                    offset.y = 0;
+                    if (!player.IsHiding && !player.IsCutsceneLocked)
+                        distance = Mathf.Min(offset.magnitude, dt * 6.2f);
+                }
+                _stride = Mathf.Repeat(_stride + 3.05f * distance, 2f * Mathf.PI);
+                float speed = Mathf.Clamp01(distance / Mathf.Max(dt * 5.7f, 0.001f));
+                float settle = 1f - Mathf.Exp(-10f * dt);
+                _motion = Mathf.Lerp(_motion, speed, settle);
+                Vector2 input = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
+                if (player != null && player.IsCutsceneLocked) input = Vector2.zero;
+                _lag = Vector2.Lerp(_lag, Vector2.ClampMagnitude(input, 4f), settle);
+                float breath = Mathf.Sin(Time.time * 1.7f);
+                float roll = Mathf.Sin(_stride) * _motion;
+                float kick = _pulseFeedback * _pulseFeedback;
+                float stow = player != null && (player.IsHiding || player.IsCutsceneLocked) ? 1f : 0f;
+                Vector3 targetPos = _vmRestPos + new Vector3(roll * 0.014f - _lag.x * 0.003f,
+                    0.0035f * breath + 0.009f * Mathf.Cos(2f * _stride) * _motion - 0.22f * stow,
+                    -recoilDistance * kick);
+                Quaternion targetRot = _vmRestRot * Quaternion.Euler(recoilPitch * kick + _lag.y + stow * 27f,
+                    -_lag.x * 0.9f, -3.2f * roll - 3f * kick + 0.45f * breath);
+                float follow = 1f - Mathf.Exp(-18f * dt);
+                viewmodelPivot.localPosition = Vector3.Lerp(viewmodelPivot.localPosition, targetPos, follow);
+                viewmodelPivot.localRotation = Quaternion.Slerp(viewmodelPivot.localRotation, targetRot, follow);
             }
+
+            if (chargeNeedle != null)
+            {
+                float angle = Mathf.Lerp(64f, -64f, CooldownNormalized) + 9f * _pulseFeedback;
+                chargeNeedle.localRotation = Quaternion.Slerp(chargeNeedle.localRotation,
+                    Quaternion.AngleAxis(angle, Vector3.forward) * _needleRest, 1f - Mathf.Exp(-26f * dt));
+            }
+            if (projector != null)
+                projector.intensity = _baseLight * (1f + 1.65f * _pulseFeedback * _pulseFeedback);
 
             if (pulseRingLedRenderer != null && _ledBlock != null)
             {

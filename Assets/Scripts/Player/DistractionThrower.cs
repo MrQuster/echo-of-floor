@@ -61,7 +61,7 @@ namespace EchoOfFloor
                 _rechargeTimer = 0f;
             }
 
-            if (_player != null && _player.IsHiding)
+            if (_player != null && (_player.IsHiding || _player.IsCutsceneLocked))
                 return;
 
             if ((Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.G)) && CurrentNuts > 0)

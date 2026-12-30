@@ -20,7 +20,7 @@ namespace EchoOfFloor
     /// Blind acoustic horror stalker FSM using NavMeshAgent.
     /// Listens to SoundManager events with wall-occlusion penalties, tracks suspicion,
     /// respects HidingLocker concealment, emits crimson footsteps so the player can
-    /// read it through the sonar dark, and safely drives all 6 BlindStalker Animator clips.
+    /// read it through the sonar dark, and safely drives the BlindStalker Animator.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     public class BlindMonsterAI : MonoBehaviour
@@ -42,8 +42,8 @@ namespace EchoOfFloor
         [SerializeField] private LayerMask occlusionMask = ~0;
 
         [Header("Footstep Sonar Waves")]
-        [SerializeField] private float walkStepInterval = 0.72f;
-        [SerializeField] private float chaseStepInterval = 0.36f;
+        [SerializeField] private float walkStepInterval = 0.606f;
+        [SerializeField] private float chaseStepInterval = 0.328f;
         [SerializeField] private float walkStepWaveRadius = 7f;
         [SerializeField] private float chaseStepWaveRadius = 12f;
 
@@ -156,6 +156,8 @@ namespace EchoOfFloor
             transform.SetPositionAndRotation(pos, rot);
             if (animator != null)
             {
+                if (_animParams.Contains(ListenHash))
+                    animator.SetBool(ListenHash, true);
                 if (_animParams.Contains(SpeedHash))
                     animator.SetFloat(SpeedHash, 0f);
                 if (_animParams.Contains(IsChasingHash))
@@ -170,6 +172,8 @@ namespace EchoOfFloor
         public void ExitMenuShowcaseAndStart()
         {
             _inMenuShowcase = false;
+            if (animator != null && _animParams.Contains(ListenHash))
+                animator.SetBool(ListenHash, false);
             transform.SetPositionAndRotation(_spawnPos, _spawnRot);
             EnableAgentAndStartPatrol();
         }
@@ -334,6 +338,13 @@ namespace EchoOfFloor
                 return;
 
             float dist = Vector3.Distance(transform.position, player.transform.position);
+
+            // Keep melee and immediate proximity detection on the player's side
+            // of a divider. Sounds behind the wall still use the normal hearing path.
+            if (dist > closeDetectionRadius ||
+                ComputeOcclusionFactor(transform.position + Vector3.up * 1.32f,
+                    player.transform.position + Vector3.up * 0.95f) < 1f)
+                return;
 
             if (dist <= attackRange)
             {
@@ -615,6 +626,13 @@ namespace EchoOfFloor
                 player.AddCameraShake(1.25f);
             }
 
+            // The scripted grab plays its own sound and burst. Do not trigger
+            // a second lunge and a duplicate audio pair on the same frame.
+            if (GameManager.Instance != null && CutsceneDirector.Instance != null)
+            {
+                GameManager.Instance.TriggerPlayerCaught();
+                return;
+            }
             TriggerAnim(AttackHash);
             EmitScreech();
             if (audioBank != null && audioBank.monsterAttackSlash != null)
@@ -639,7 +657,8 @@ namespace EchoOfFloor
                 return;
 
             bool chasing = CurrentState == MonsterState.Chase;
-            float interval = chasing ? chaseStepInterval : walkStepInterval;
+            float interval = chasing ? chaseStepInterval :
+                CurrentState == MonsterState.Patrol ? walkStepInterval : 0.35f;
             _stepTimer -= dt;
             if (_stepTimer > 0f)
                 return;

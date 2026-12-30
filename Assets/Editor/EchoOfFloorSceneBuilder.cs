@@ -18,11 +18,11 @@ namespace EchoOfFloor.Editor
     /// One-click automated assembler for «Эхо Этажа: Протокол B4».
     /// Builds URP pipeline & post-FX assets, HorrorAudioBank, BlindStalker AnimatorController,
     /// instantiates Floor B4 architecture/colliders/water zones, populates all anchors with
-    /// interactive props, player viewmodel, monster AI, 10 ElevenLabs Russian VO lines,
-    /// 3 audio log dictaphones, room-accurate AudioReverbZones, and bakes NavMesh.
+    /// interactive props, player viewmodel, monster AI, 16 Russian VO lines,
+    /// 5 audio log dictaphones, room-accurate AudioReverbZones, and bakes NavMesh.
     /// Compatible with Unity 2022.3 LTS and Unity 6.
     /// </summary>
-    public static class EchoOfFloorSceneBuilder
+    public static partial class EchoOfFloorSceneBuilder
     {
         private const string ScenePath = "Assets/Scenes/Floor01_ResearchWing.unity";
         private const string UrpAssetPath = "Assets/Settings/EchoOfFloor_URP.asset";
@@ -56,8 +56,7 @@ namespace EchoOfFloor.Editor
         private static readonly StaticEditorFlags ArchStaticFlags =
             StaticEditorFlags.BatchingStatic |
             StaticEditorFlags.OccluderStatic |
-            StaticEditorFlags.OccludeeStatic |
-            StaticEditorFlags.NavigationStatic;
+            StaticEditorFlags.OccludeeStatic;
 
         private static readonly StaticEditorFlags PropStaticFlags =
             StaticEditorFlags.BatchingStatic |
@@ -102,7 +101,7 @@ namespace EchoOfFloor.Editor
 
                 BuildPbrMaterialLibrary();
 
-                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Building HorrorAudioBank (13 SFX)...", 0.15f);
+                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Building HorrorAudioBank (17 SFX)...", 0.15f);
                 HorrorAudioBank audioBank = BuildOrUpdateAudioBank();
 
                 EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Creating ThrownNut prefab...", 0.22f);
@@ -119,6 +118,7 @@ namespace EchoOfFloor.Editor
 
                 ApplyWorldMaterialRecursive(mapRoot, matWorld, matWater, matRed, true);
                 MarkStaticRecursive(mapRoot, ArchStaticFlags);
+                BuildSigns();
 
                 GameObject collidersRoot = InstantiateAsset(MapCollidersFbx, "FloorB4_Colliders", null);
                 if (collidersRoot != null)
@@ -143,7 +143,7 @@ namespace EchoOfFloor.Editor
                 PlayerBundle playerBundle = BuildPlayer(playerSpawn, matWorld, matCyan, nutPrefab, audioBank);
 
                 // 4. Collect Waypoints & Build Monster + Animator Controller
-                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Generating BlindStalker Animator (11 clips)...", 0.54f);
+                EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Generating BlindStalker Animator (13 clips)...", 0.54f);
                 foreach (var kv in anchors.OrderBy(k => k.Key))
                 {
                     if (kv.Key.StartsWith("Anchor_Waypoint_"))
@@ -353,15 +353,23 @@ namespace EchoOfFloor.Editor
                 }
             }
 
+            if (urd == null) throw new InvalidOperationException("Missing URP renderer");
+            // The architecture combines whole corridors in one mesh. Forward's
+            // per-object light limit was discarding nearby fixtures on these meshes.
+            urd.renderingMode = RenderingMode.ForwardPlus;
+            EditorUtility.SetDirty(urd);
+            urp.supportsCameraDepthTexture = true;
             urp.useSRPBatcher = true;
             urp.shadowDistance = 30f;
             urp.supportsHDR = true;
-            urp.msaaSampleCount = 4;
+            urp.msaaSampleCount = 2;
             urp.maxAdditionalLightsCount = 8;
             urp.renderScale = 1.0f;
 
             // Enable per-pixel additional lights, soft shadows & additional-light shadow maps via SerializedObject
             SerializedObject urpSo = new SerializedObject(urp);
+            urpSo.FindProperty("m_ReflectionProbeBoxProjection").boolValue = true;
+            urpSo.FindProperty("m_ReflectionProbeBlending").boolValue = true;
             SerializedProperty addLightMode = urpSo.FindProperty("m_AdditionalLightsRenderingMode");
             if (addLightMode != null) addLightMode.intValue = 1; // PerPixel
             SerializedProperty addLightShadows = urpSo.FindProperty("m_AdditionalLightShadowsSupported");
@@ -401,9 +409,9 @@ namespace EchoOfFloor.Editor
                 if (mat.HasProperty("_EmissiveHint")) mat.SetColor("_EmissiveHint", emissiveHint);
                 if (mat.HasProperty("_EmissiveStrength")) mat.SetFloat("_EmissiveStrength", emissiveStrength);
                 if (mat.HasProperty("_ScanlineScale")) mat.SetFloat("_ScanlineScale", 2.0f);
-                if (mat.HasProperty("_GridIntensity")) mat.SetFloat("_GridIntensity", 0.65f);
-                if (mat.HasProperty("_EdgeIntensity")) mat.SetFloat("_EdgeIntensity", 1.35f);
-                if (mat.HasProperty("_LeadingGlow")) mat.SetFloat("_LeadingGlow", 2.4f);
+                if (mat.HasProperty("_GridIntensity")) mat.SetFloat("_GridIntensity", 0.28f);
+                if (mat.HasProperty("_EdgeIntensity")) mat.SetFloat("_EdgeIntensity", 0.83f);
+                if (mat.HasProperty("_LeadingGlow")) mat.SetFloat("_LeadingGlow", 1.65f);
             }
 
             EditorUtility.SetDirty(mat);
@@ -510,6 +518,14 @@ namespace EchoOfFloor.Editor
         private static void BuildPbrMaterialLibrary()
         {
             PbrMats.Clear();
+            PbrMats["Glass"] = AirMaterial("ObservationGlass");
+            PbrMats["Screen"] = EnsureSonarMaterial("Assets/Materials/Mat_Screen.mat", "EchoOfFloor/SonarURP",
+                Color.black, new Color(0.25f, 0.72f, 0.88f), 0.61f, false);
+            PbrMats["Core"] = EnsureSonarMaterial("Assets/Materials/Mat_Core.mat", "EchoOfFloor/SonarURP",
+                new Color(0.46f, 0.065f, 0.035f), new Color(0.97f, 0.085f, 0.032f), 0.28f, false);
+            PbrMats["Bone"] = EnsureSonarMaterial("Assets/Materials/Mat_Bone.mat", "EchoOfFloor/SonarURP",
+                new Color(0.78f, 0.69f, 0.55f), Color.black, 0f, false);
+            PbrMats["Green"] = AssetDatabase.LoadAssetAtPath<Material>(MatEmissiveGreenPath);
             PbrMats["ConcreteWall"] = EnsurePbrSonarMaterial("ConcreteWall", new Color(0.75f, 0.78f, 0.82f, 1f), 0.0f, 0.25f, 1.0f);
             PbrMats["ConcreteFloor"] = EnsurePbrSonarMaterial("ConcreteFloor", new Color(0.72f, 0.75f, 0.80f, 1f), 0.05f, 0.58f, 1.0f);
             PbrMats["IndustrialMetal"] = EnsurePbrSonarMaterial("IndustrialMetal", new Color(0.78f, 0.82f, 0.86f, 1f), 0.78f, 0.62f, 1.1f);
@@ -529,6 +545,8 @@ namespace EchoOfFloor.Editor
             Texture2D bumpMap = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Textures/PBR/{texName}_BumpMap.png");
             Texture2D maskMap = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Textures/PBR/{texName}_MaskMap.png");
 
+            mat.SetFloat("_Dampness", texName == "ConcreteFloor" ? 0.91f :
+                texName == "ConcreteWall" ? 0.32f : texName == "IndustrialMetal" ? 0.18f : 0f);
             if (baseMap != null && mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", baseMap);
             if (bumpMap != null && mat.HasProperty("_BumpMap")) mat.SetTexture("_BumpMap", bumpMap);
             if (maskMap != null && mat.HasProperty("_MaskMap")) mat.SetTexture("_MaskMap", maskMap);
@@ -559,13 +577,13 @@ namespace EchoOfFloor.Editor
         private static void ConfigureDarkEnvironment()
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.016f, 0.024f, 0.036f, 1f);
-            RenderSettings.ambientIntensity = 0.65f;
+            RenderSettings.ambientLight = new Color(0.22f, 0.259f, 0.318f, 1f);
+            RenderSettings.ambientIntensity = 0.85f;
             RenderSettings.skybox = null;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.004f, 0.007f, 0.012f, 1f);
-            RenderSettings.fogDensity = 0.028f;
+            RenderSettings.fogColor = new Color(0.127f, 0.174f, 0.202f, 1f);
+            RenderSettings.fogDensity = 0.041f;
             RenderSettings.reflectionIntensity = 1.0f;
             RenderSettings.defaultReflectionResolution = 128;
         }
@@ -601,8 +619,16 @@ namespace EchoOfFloor.Editor
                     if (isWaterObj || mn.Contains("water") || mn.Contains("puddle"))
                         mats[i] = matWater;
                     else if (isGlassObj || mn.Contains("glass"))
-                        mats[i] = matWater;
-                    else if (!isArchitecture && (mn.Contains("led_red") || mn.Contains("acousticcore")))
+                        mats[i] = PbrMats["Glass"];
+                    else if (mn.Contains("acousticcore"))
+                        mats[i] = PbrMats["Core"];
+                    else if (mn.Contains("teeth"))
+                        mats[i] = PbrMats["Bone"];
+                    else if (mn.Contains("led_green"))
+                        mats[i] = PbrMats["Green"];
+                    else if (mn.Contains("led_cyan") || mn.Contains("screenglow"))
+                        mats[i] = PbrMats["Screen"];
+                    else if (!isArchitecture && mn.Contains("led_red"))
                         mats[i] = matAccent;
                     else
                         mats[i] = PickPbrMaterial(mn, n, matWorld);
@@ -638,7 +664,6 @@ namespace EchoOfFloor.Editor
                 if (mc == null) mc = go.AddComponent<MeshCollider>();
                 mc.sharedMesh = mf.sharedMesh;
                 mc.convex = false;
-                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.NavigationStatic);
             }
         }
 
@@ -738,40 +763,48 @@ namespace EchoOfFloor.Editor
             // Subtle close-range handheld sonar emitter fill SpotLight casting real-time soft shadows
             GameObject spotGo = new GameObject("SonarEmitter_SpotLight");
             spotGo.transform.SetParent(camGo.transform, false);
-            spotGo.transform.localPosition = new Vector3(0.22f, -0.14f, 0.35f);
+            spotGo.transform.localPosition = new Vector3(0.09f, -0.06f, 0.71f);
             spotGo.transform.localRotation = Quaternion.identity;
             Light spot = spotGo.AddComponent<Light>();
             spot.type = LightType.Spot;
             spot.color = new Color(0.56f, 0.86f, 1.0f, 1f);
             spot.range = 8.5f;
-            spot.spotAngle = 58f;
+            spot.spotAngle = 74f;
             spot.innerSpotAngle = 32f;
-            spot.intensity = 1.25f;
+            spot.intensity = 4.8f;
             spot.shadows = LightShadows.Soft;
             spot.shadowStrength = 0.85f;
 
             // Right-hand handheld sonar viewmodel
             GameObject vmPivot = new GameObject("ViewmodelPivot");
             vmPivot.transform.SetParent(camGo.transform, false);
-            vmPivot.transform.localPosition = new Vector3(0.27f, -0.22f, 0.44f);
-            vmPivot.transform.localRotation = Quaternion.Euler(4f, -8f, 0f);
+            vmPivot.transform.localPosition = new Vector3(0.225f, -0.235f, 0.395f);
+            vmPivot.transform.localRotation = Quaternion.Euler(-7f, -15f, -4f);
 
             Renderer pulseLed = null;
             GameObject sonarModel = InstantiateAsset($"{PropsDir}/Prop_HandheldSonar.fbx", "Prop_HandheldSonar", vmPivot.transform);
             if (sonarModel != null)
             {
                 SetLayerRecursive(sonarModel, LayerViewmodel);
+                Material face = EnsureSonarMaterial("Assets/Materials/Mat_Dial.mat", "EchoOfFloor/SonarURP",
+                    Color.black, new Color(0.66f, 0.89f, 0.75f), 0.82f, false);
+                Material needle = EnsureSonarMaterial("Assets/Materials/Mat_Needle.mat", "EchoOfFloor/SonarURP",
+                    Color.black, new Color(0.92f, 0.16f, 0.06f), 0.48f, false);
+                Material brass = EnsureSonarMaterial("Assets/Materials/Mat_Brass.mat", "EchoOfFloor/SonarURP",
+                    new Color(0.62f, 0.42f, 0.18f), new Color(0.72f, 0.44f, 0.20f), 0.13f, false);
                 foreach (Renderer r in sonarModel.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r.name.Contains("PulseRingLED"))
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    Material[] slots = r.sharedMaterials;
+                    if (r.name.Contains("PulseRingLED")) pulseLed = r;
+                    for (int i = 0; i < slots.Length; i++)
                     {
-                        r.sharedMaterial = matCyan;
-                        pulseLed = r;
+                        string n = slots[i].name.ToLowerInvariant();
+                        slots[i] = n.Contains("led_cyan") ? matCyan : n.Contains("screenglow") ? face :
+                            n.Contains("paintedred") ? needle : n.Contains("brass") || n.Contains("hazard") ? brass :
+                            n.Contains("steel") ? PbrMats["IndustrialMetal"] : matWorld;
                     }
-                    else
-                    {
-                        r.sharedMaterial = matWorld;
-                    }
+                    r.sharedMaterials = slots;
                 }
             }
 
@@ -786,6 +819,7 @@ namespace EchoOfFloor.Editor
 
             SonarWaveManager swm = player.AddComponent<SonarWaveManager>();
             swm.SetReferences(player.transform, vmPivot.transform, pulseLed, audioBank);
+            swm.BindInstrument(pc, FindChildContains(vmPivot.transform, "ChargeNeedle"), spot);
 
             return new PlayerBundle
             {
@@ -837,13 +871,25 @@ namespace EchoOfFloor.Editor
             AnimatorState sRun = AddAnimState(sm, "Run_Chase", FindClip(clips, "Run_Chase"), new Vector3(520, 180));
             AnimatorState sInvestigate = AddAnimState(sm, "Investigate_Sniff", FindClip(clips, "Investigate_Sniff"), new Vector3(260, -20));
             AnimatorState sSearch = AddAnimState(sm, "Search_Sweep", FindClip(clips, "Search_Sweep"), new Vector3(260, -140));
+            AnimatorState sListen = AddAnimState(sm, "Listen_Triangulate", FindClip(clips, "Listen_Triangulate"), new Vector3(30, 100));
+            AnimationClip track = FindClip(clips, "Track_Low");
+            if (track == null || !track.isLooping) throw new InvalidDataException("Invalid Track_Low loop");
+            // Stationary sniff/sweep poses blend to grounded steps while the agent moves.
+            BlendSearchMotion(controller, sInvestigate, track);
+            BlendSearchMotion(controller, sSearch, track);
+            sWalk.speed = 1.32f;
+            sRun.speed = 1.22f;
             AnimatorState sScream = AddAnimState(sm, "Scream_Alert", FindClip(clips, "Scream_Alert"), new Vector3(520, -100));
             AnimatorState sAttack = AddAnimState(sm, "Attack_Lunge", FindClip(clips, "Attack_Lunge"), new Vector3(260, 260));
             AnimatorState sStun = AddAnimState(sm, "Stun_SonarRecoil", FindClip(clips, "Stun_SonarRecoil"), new Vector3(520, 280));
             AnimatorState sPodBreakout = AddAnimState(sm, "Cutscene_PodBreakout", FindClip(clips, "Cutscene_PodBreakout"), new Vector3(760, -120));
             AnimatorState sCorridorStalk = AddAnimState(sm, "Cutscene_CorridorStalk", FindClip(clips, "Cutscene_CorridorStalk"), new Vector3(760, 20));
             AnimatorState sKillGrab = AddAnimState(sm, "Cutscene_KillGrab", FindClip(clips, "Cutscene_KillGrab"), new Vector3(760, 160));
+            sStun.speed = 0.72f;
             sm.defaultState = sIdle;
+            foreach (AnimatorState source in new[] { sIdle, sWalk, sInvestigate, sSearch, sRun })
+                AddBoolTransition(source, sListen, "Listen", true);
+            AddBoolTransition(sListen, sIdle, "Listen", false);
 
             // Core locomotion transitions
             AddCondTransition(sIdle, sWalk, AnimatorConditionMode.Greater, 0.25f, "Speed");
@@ -852,7 +898,6 @@ namespace EchoOfFloor.Editor
             AddBoolTransition(sIdle, sInvestigate, "IsInvestigating", true);
             AddBoolTransition(sWalk, sInvestigate, "IsInvestigating", true);
             AddBoolTransition(sInvestigate, sIdle, "IsInvestigating", false);
-            AddBoolTransition(sInvestigate, sIdle, "Listen", true);
 
             AddBoolTransition(sIdle, sSearch, "IsSearching", true);
             AddBoolTransition(sWalk, sSearch, "IsSearching", true);
@@ -925,8 +970,18 @@ namespace EchoOfFloor.Editor
             tKill.AddCondition(AnimatorConditionMode.If, 0f, "KillGrab");
 
             EditorUtility.SetDirty(controller);
-            Debug.Log($"[EchoOfFloor] BlindStalker.controller built with {clips.Count}/11 FBX clips: {string.Join(", ", clips.Keys)}");
+            Debug.Log($"[EchoOfFloor] BlindStalker.controller built with {clips.Count}/13 FBX clips: {string.Join(", ", clips.Keys)}");
             return controller;
+        }
+
+        private static void BlendSearchMotion(AnimatorController controller, AnimatorState state, AnimationClip stride)
+        {
+            var blend = new BlendTree { name = state.name + "_Movement", blendType = BlendTreeType.Simple1D,
+                blendParameter = "Speed", useAutomaticThresholds = false };
+            AssetDatabase.AddObjectToAsset(blend, controller);
+            blend.AddChild(state.motion, 0.1f);
+            blend.AddChild(stride, 1.7f);
+            state.motion = blend;
         }
 
         private static AnimationClip FindClip(Dictionary<string, AnimationClip> clips, string exact)
@@ -940,6 +995,8 @@ namespace EchoOfFloor.Editor
 
         private static AnimatorState AddAnimState(AnimatorStateMachine sm, string name, AnimationClip clip, Vector3 pos)
         {
+            if (clip == null || (EchoOfFloorAssetOptimizer.Loops(name) && !clip.isLooping))
+                throw new InvalidDataException("Missing or incorrectly looped animation " + name);
             AnimatorState st = sm.AddState(name, pos);
             st.motion = clip;
             return st;
@@ -957,7 +1014,8 @@ namespace EchoOfFloor.Editor
         {
             AnimatorStateTransition t = from.AddTransition(to);
             t.hasExitTime = false;
-            t.duration = 0.16f;
+            t.hasFixedDuration = true;
+            t.duration = 0.14f;
             t.AddCondition(value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, param);
         }
 
@@ -1004,12 +1062,12 @@ namespace EchoOfFloor.Editor
             if (headBone == null) headBone = monster.transform;
             GameObject headFx = new GameObject("StalkerHeadFX");
             headFx.transform.SetParent(headBone, false);
-            headFx.transform.localPosition = headBone == monster.transform ? new Vector3(0f, 2.0f, 0.25f) : new Vector3(0f, 0.12f, 0.08f);
+            headFx.transform.localPosition = headBone == monster.transform ? new Vector3(0f, 2.0f, 0.25f) : new Vector3(0f, 0.36f, 0.12f);
 
             Light crimsonLight = headFx.AddComponent<Light>();
             crimsonLight.type = LightType.Point;
             crimsonLight.color = new Color(1.0f, 0.09f, 0.14f);
-            crimsonLight.intensity = 0.85f;
+            crimsonLight.intensity = 0.19f;
             crimsonLight.range = 6.5f;
             crimsonLight.shadows = LightShadows.None;
 
@@ -1042,6 +1100,9 @@ namespace EchoOfFloor.Editor
             go.transform.localPosition = localPos;
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
 
+            ParticleSystemRenderer particleRenderer = go.GetComponent<ParticleSystemRenderer>();
+            particleRenderer.sharedMaterial = AirMaterial("Airborne");
+            particleRenderer.shadowCastingMode = ShadowCastingMode.Off;
             var main = ps.main;
             main.loop = loop;
             main.playOnAwake = loop;
@@ -1064,8 +1125,8 @@ namespace EchoOfFloor.Editor
             colOverLife.enabled = true;
             Gradient grad = new Gradient();
             grad.SetKeys(
-                new[] { new GradientColorKey(color, 0f), new GradientColorKey(color, 1f) },
-                new[] { new GradientAlphaKey(color.a, 0f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.13f), new GradientAlphaKey(0f, 1f) });
             colOverLife.color = grad;
 
             return ps;
@@ -1132,9 +1193,21 @@ namespace EchoOfFloor.Editor
 
             Transform left = FindChildContains(go.transform, "DoorLeft");
             Transform right = FindChildContains(go.transform, "DoorRight");
-            Renderer indicator = FindRendererContains(go.transform, "Indicator");
-            if (indicator == null) indicator = FindRendererContains(go.transform, "LED");
-            if (indicator != null) indicator.sharedMaterial = matRed;
+            // FBX axis conversion can mirror the local X axis. Animate outward.
+            bool mirrored = left != null && right != null && left.localPosition.x > right.localPosition.x;
+            if (mirrored) (left, right) = (right, left);
+
+            // The model's panel is merged into the portal. Give the status bar
+            // a dedicated renderer so its colour never tints the door frame.
+            GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.DestroyImmediate(bar.GetComponent<BoxCollider>());
+            bar.name = "LiftStatus";
+            bar.transform.SetParent(go.transform, false);
+            bar.transform.localPosition = new Vector3(0f, 2.43f, 0.336f);
+            bar.transform.localScale = new Vector3(0.72f, 0.07f, 0.012f);
+            Renderer indicator = bar.GetComponent<Renderer>();
+            indicator.sharedMaterial = matRed;
+            indicator.shadowCastingMode = ShadowCastingMode.Off;
 
             // Put solid sliding colliders & carving NavMeshObstacles on DoorLeft / DoorRight so doorway opens cleanly
             if (left != null)
@@ -1155,13 +1228,13 @@ namespace EchoOfFloor.Editor
             // Non-trigger call button collider on right jamb so [E] raycast hits cleanly without blocking doorway or triggering victory early
             GameObject callPanel = new GameObject("CallButtonCollider");
             callPanel.transform.SetParent(go.transform, false);
-            callPanel.transform.localPosition = new Vector3(1.15f, 1.35f, 0.35f);
+            callPanel.transform.localPosition = new Vector3(mirrored ? -1.07f : 1.07f, 1.24f, 0.27f);
             callPanel.layer = LayerInteractable;
             BoxCollider callCol = callPanel.AddComponent<BoxCollider>();
             callCol.size = new Vector3(0.55f, 1.2f, 0.45f);
             callCol.isTrigger = false;
 
-            // Kinematic Rigidbody ensures child ElevatorEscapeTrigger events fire ElevatorController.OnTriggerEnter
+            // Kinematic Rigidbody ensures child ElevatorEscapeTrigger events fire ElevatorController.OnTriggerStay
             Rigidbody rb = go.GetComponent<Rigidbody>();
             if (rb == null) rb = go.AddComponent<Rigidbody>();
             rb.isKinematic = true;
@@ -1204,10 +1277,27 @@ namespace EchoOfFloor.Editor
             // High wall-mounted lights shouldn't block navigation/movement
             if (!baseName.Contains("EmergencyLight"))
             {
-                EnsureBoxColliderFromRenderers(go, false, 0f);
+                // Use the work surface, not the tops of lamps/monitors, for
+                // line of sight and player collision at recorder locations.
+                if (baseName == "SecurityDesk")
+                {
+                    AddFurnitureBox(go, new Vector3(0f, 0.40f, -0.40f), new Vector3(2.40f, 0.80f, 0.80f));
+                    AddFurnitureBox(go, new Vector3(-0.84f, 0.40f, 0.40f), new Vector3(0.72f, 0.80f, 0.80f));
+                }
+                else if (baseName == "LabBench")
+                    AddFurnitureBox(go, new Vector3(0f, 0.45f, 0f), new Vector3(2f, 0.90f, 0.85f));
+                else
+                    EnsureBoxColliderFromRenderers(go, false, 0f);
                 go.layer = LayerAcousticObstacle;
                 go.tag = "AcousticObstacle";
             }
+        }
+
+        private static void AddFurnitureBox(GameObject go, Vector3 center, Vector3 size)
+        {
+            var box = go.AddComponent<BoxCollider>();
+            box.center = center;
+            box.size = size;
         }
 
         private static StoryManager BuildStoryManager(Transform parent)
@@ -1266,7 +1356,7 @@ namespace EchoOfFloor.Editor
             Transform log1 = GetAnchor(anchors, "Anchor_StoryLog_01");
             SpawnAudioLog("AudioLog_01_Security",
                 log1 != null ? log1 : GetAnchor(anchors, "Anchor_Prop_SecurityDesk_01"),
-                log1 != null ? new Vector3(0f, 0.04f, 0f) : new Vector3(0.45f, 0.84f, 0.0f),
+                log1 != null ? new Vector3(-0.15f, -0.019f, -0.39f) : new Vector3(0.45f, 0.84f, 0.0f),
                 "vo_03_morozova_log1", "Запись д-ра Морозовой #1",
                 parent, matWorld, matAmber, bank);
 
@@ -1274,7 +1364,7 @@ namespace EchoOfFloor.Editor
             Transform log2 = GetAnchor(anchors, "Anchor_StoryLog_02");
             SpawnAudioLog("AudioLog_02_Anechoic",
                 log2 != null ? log2 : GetAnchor(anchors, "Anchor_Prop_LabBench_02"),
-                log2 != null ? new Vector3(0f, 0.04f, 0f) : new Vector3(-0.35f, 0.92f, 0.0f),
+                log2 != null ? new Vector3(0f, 0.081f, 0f) : new Vector3(-0.35f, 0.92f, 0.0f),
                 "vo_05_morozova_log2", "Запись д-ра Морозовой #2",
                 parent, matWorld, matAmber, bank);
 
@@ -1282,7 +1372,7 @@ namespace EchoOfFloor.Editor
             Transform log3 = GetAnchor(anchors, "Anchor_StoryLog_03");
             SpawnAudioLog("AudioLog_03_Containment",
                 log3 != null ? log3 : GetAnchor(anchors, "Anchor_MonsterSpawn"),
-                new Vector3(0.0f, 0.72f, 0.0f),
+                new Vector3(0.0f, 0.034f, 0.0f),
                 "vo_07_morozova_log3", "Запись д-ра Морозовой #3",
                 parent, matWorld, matAmber, bank);
 
@@ -1290,7 +1380,7 @@ namespace EchoOfFloor.Editor
             Transform log4 = GetAnchor(anchors, "Anchor_StoryLog_04");
             SpawnAudioLog("AudioLog_04_ColdStorage",
                 log4 != null ? log4 : GetAnchor(anchors, "Anchor_Waypoint_16"),
-                new Vector3(0.0f, log4 != null ? 0.04f : 0.72f, 0.0f),
+                new Vector3(0.0f, log4 != null ? 0.081f : 0.034f, 0.27f),
                 "vo_13_morozova_log4", "Запись д-ра Морозовой #4",
                 parent, matWorld, matAmber, bank);
 
@@ -1298,7 +1388,7 @@ namespace EchoOfFloor.Editor
             Transform log5 = GetAnchor(anchors, "Anchor_StoryLog_05");
             SpawnAudioLog("AudioLog_05_MedicalInfirmary",
                 log5 != null ? log5 : GetAnchor(anchors, "Anchor_Waypoint_21"),
-                new Vector3(0.0f, log5 != null ? 0.04f : 0.72f, 0.0f),
+                new Vector3(0.0f, log5 != null ? 0.081f : 0.034f, -0.12f),
                 "vo_14_morozova_log5", "Запись д-ра Морозовой #5",
                 parent, matWorld, matAmber, bank);
         }
@@ -1365,7 +1455,7 @@ namespace EchoOfFloor.Editor
             Transform lookRef = GetAnchor(anchors, "Anchor_Cutscene_CorridorSighting");
 
             GameObject go = new GameObject("MenuCamera");
-            Vector3 pos = camRef != null ? camRef.position + Vector3.up * 1.52f : new Vector3(0f, 1.52f, 20f);
+            Vector3 pos = camRef != null ? camRef.position + Vector3.up * 1.32f : new Vector3(0f, 1.52f, 20f);
             Vector3 target = lookRef != null ? lookRef.position + Vector3.up * 1.35f : pos + Vector3.left * 18f;
             go.transform.position = pos;
             go.transform.rotation = Quaternion.LookRotation((target - pos).normalized);
@@ -1375,13 +1465,37 @@ namespace EchoOfFloor.Editor
             cam.backgroundColor = Color.black;
             cam.nearClipPlane = 0.08f;
             cam.farClipPlane = 95f;
-            cam.fieldOfView = 54f;
+            cam.fieldOfView = 47f;
+            // Leave the dark near wall for the menu column. Frame the creature to the right.
+            go.transform.rotation *= Quaternion.Euler(2f, -14f, 0f);
 
             UniversalAdditionalCameraData camData = go.GetComponent<UniversalAdditionalCameraData>();
             if (camData == null) camData = go.AddComponent<UniversalAdditionalCameraData>();
             camData.renderPostProcessing = true;
             camData.renderType = CameraRenderType.Base;
             camData.volumeLayerMask = ~0;
+
+            // These two sources travel with the menu rig and switch off with it.
+            // Grazing light picks up the ridges without flooding the corridor.
+            Vector3 axis = (target - pos).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, axis);
+            Vector3 mark = pos + axis * GameMenuController.ShowcaseDistance;
+            void PortraitLight(string label, Vector3 position, Color color, float energy)
+            {
+                Light light = new GameObject(label).AddComponent<Light>();
+                light.transform.SetParent(go.transform, false);
+                light.transform.SetPositionAndRotation(position, Quaternion.LookRotation(mark - position));
+                light.type = LightType.Spot;
+                light.color = color;
+                light.intensity = energy;
+                light.range = 5.2f;
+                light.spotAngle = 96f;
+                light.innerSpotAngle = 52f;
+            }
+            PortraitLight("DeconRim", mark + axis * 1.4f - side * 1.2f + Vector3.up * 1.22f,
+                new Color(0.37f, 0.79f, 1f), 29f);
+            PortraitLight("DeconKey", mark - axis * 1.95f + side * 1.25f + Vector3.up * 0.83f,
+                new Color(0.92f, 0.68f, 0.49f), 11f);
 
             go.AddComponent<AudioListener>();
             go.SetActive(false); // Enabled automatically by GameMenuController on MainMenu
@@ -1429,12 +1543,39 @@ namespace EchoOfFloor.Editor
             body.GetComponent<Renderer>().sharedMaterial = matWorld;
             UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
 
+            // Raised cassette window, take-up spools and transport keys.
+            void Detail(string part, PrimitiveType type, Vector3 pos, Vector3 scale, Material finish)
+            {
+                GameObject piece = GameObject.CreatePrimitive(type);
+                UnityEngine.Object.DestroyImmediate(piece.GetComponent<Collider>());
+                piece.name = part;
+                piece.transform.SetParent(go.transform, false);
+                piece.transform.localPosition = pos;
+                piece.transform.localScale = scale;
+                var surface = piece.GetComponent<Renderer>();
+                surface.sharedMaterial = finish;
+                surface.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            Detail("TapeWindow", PrimitiveType.Cube, new Vector3(-0.02f, 0.031f, 0.014f),
+                new Vector3(0.124f, 0.005f, 0.074f), PbrMats["IndustrialMetal"]);
+            for (int i = -1; i <= 1; i += 2)
+            {
+                float x = -0.02f + i * 0.031f;
+                Detail("Spool", PrimitiveType.Cylinder, new Vector3(x, 0.035f, 0.014f),
+                    new Vector3(0.045f, 0.002f, 0.045f), PbrMats["Bone"]);
+                Detail("Hub", PrimitiveType.Cylinder, new Vector3(x, 0.037f, 0.014f),
+                    new Vector3(0.014f, 0.002f, 0.014f), matWorld);
+            }
+            for (int i = 0; i < 5; i++)
+                Detail("Key", PrimitiveType.Cube, new Vector3(i * 0.031f - 0.064f, 0.032f, -0.046f),
+                    new Vector3(0.025f, 0.01f, 0.022f), i == 4 ? PbrMats["Core"] : PbrMats["IndustrialMetal"]);
+
             // Glowing amber beacon LED
             GameObject led = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             led.name = "LogBeaconLED";
             led.transform.SetParent(go.transform, false);
-            led.transform.localPosition = new Vector3(0.06f, 0.045f, 0.03f);
-            led.transform.localScale = new Vector3(0.04f, 0.04f, 0.04f);
+            led.transform.localPosition = new Vector3(0.071f, 0.031f, 0.032f);
+            led.transform.localScale = new Vector3(0.029f, 0.015f, 0.029f);
             Renderer ledRend = led.GetComponent<Renderer>();
             ledRend.sharedMaterial = matAmber;
             UnityEngine.Object.DestroyImmediate(led.GetComponent<Collider>());
@@ -1456,24 +1597,32 @@ namespace EchoOfFloor.Editor
                 AssetDatabase.CreateAsset(profile, PostFxPath);
             }
 
+            profile.components.RemoveAll(component => component == null);
             Bloom bloom = EnsureVolumeComponent<Bloom>(profile);
-            bloom.threshold.Override(0.85f);
-            bloom.intensity.Override(0.95f);
+            bloom.threshold.Override(1.05f);
+            bloom.scatter.Override(0.62f);
+            bloom.intensity.Override(0.23f);
 
             Vignette vignette = EnsureVolumeComponent<Vignette>(profile);
-            vignette.intensity.Override(0.38f);
+            vignette.intensity.Override(0.26f);
             vignette.smoothness.Override(0.45f);
 
             FilmGrain grain = EnsureVolumeComponent<FilmGrain>(profile);
             grain.type.Override(FilmGrainLookup.Medium1);
-            grain.intensity.Override(0.28f);
+            grain.intensity.Override(0.13f);
 
             ChromaticAberration ca = EnsureVolumeComponent<ChromaticAberration>(profile);
-            ca.intensity.Override(0.12f);
+            ca.intensity.Override(0.026f);
+
+            ColorAdjustments grading = EnsureVolumeComponent<ColorAdjustments>(profile);
+            grading.postExposure.Override(0.75f);
+            grading.saturation.Override(-7f);
 
             Tonemapping tm = EnsureVolumeComponent<Tonemapping>(profile);
             tm.mode.Override(TonemappingMode.ACES);
 
+            foreach (VolumeComponent component in profile.components)
+                EditorUtility.SetDirty(component);
             EditorUtility.SetDirty(profile);
 
             GameObject volGo = new GameObject("GlobalPostFX_Volume");
@@ -1487,7 +1636,10 @@ namespace EchoOfFloor.Editor
         {
             if (profile.TryGet(out T existing))
                 return existing;
-            return profile.Add<T>(true);
+            T component = profile.Add<T>(false);
+            component.name = typeof(T).Name;
+            AssetDatabase.AddObjectToAsset(component, profile);
+            return component;
         }
 
         private static void BuildHorrorLightingAndProbes(Dictionary<string, Transform> anchors)
@@ -1495,6 +1647,7 @@ namespace EchoOfFloor.Editor
             Transform lightRoot = new GameObject("Lighting_FloorB4").transform;
             Transform probeRoot = new GameObject("ReflectionProbes_FloorB4").transform;
 
+            BuildStripLights(lightRoot);
             int shadowBudget = 0;
             int flickCount = 0;
             foreach (var kv in anchors.OrderBy(k => k.Key))
@@ -1516,8 +1669,8 @@ namespace EchoOfFloor.Editor
                 Light l = lGo.AddComponent<Light>();
                 l.type = LightType.Point;
                 l.color = col;
-                l.intensity = isContainmentSide ? 3.2f : 2.1f;
-                l.range = 10.5f;
+                l.intensity = isContainmentSide ? 4.2f : 4.8f;
+                l.range = 7.8f;
                 if (shadowBudget < 5)
                 {
                     l.shadows = LightShadows.Soft;
@@ -1595,11 +1748,13 @@ namespace EchoOfFloor.Editor
             ReflectionProbe probe = go.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
             probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
-            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
+            probe.cullingMask = ~((1 << LayerViewmodel) | (1 << LayerPlayer) | (1 << LayerMonster));
+            probe.farClipPlane = 29f;
             probe.resolution = 128;
             probe.boxProjection = true;
             probe.size = size;
-            probe.intensity = 1.1f;
+            probe.intensity = 0.65f;
             probe.hdr = true;
         }
 
@@ -1753,18 +1908,32 @@ namespace EchoOfFloor.Editor
             if (rends.Length == 0)
                 return;
 
-            Bounds worldBounds = rends[0].bounds;
-            for (int i = 1; i < rends.Length; i++)
-                worldBounds.Encapsulate(rends[i].bounds);
+            // Project each mesh's corners directly into the collider frame. The
+            // world AABB swaps width and depth when the prop faces across a hall.
+            Matrix4x4 worldToRoot = go.transform.worldToLocalMatrix;
+            Bounds local = new Bounds();
+            bool first = true;
+            foreach (Renderer renderer in rends)
+            {
+                Matrix4x4 toRoot = worldToRoot * renderer.localToWorldMatrix;
+                Bounds bounds = renderer.localBounds;
+                Vector3 min = bounds.min, max = bounds.max;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    var point = toRoot.MultiplyPoint3x4(new Vector3(
+                        (corner & 1) == 0 ? min.x : max.x,
+                        (corner & 2) == 0 ? min.y : max.y,
+                        (corner & 4) == 0 ? min.z : max.z));
+                    if (first) local = new Bounds(point, Vector3.zero);
+                    else local.Encapsulate(point);
+                    first = false;
+                }
+            }
 
             BoxCollider bc = go.GetComponent<BoxCollider>();
             if (bc == null) bc = go.AddComponent<BoxCollider>();
-            bc.center = go.transform.InverseTransformPoint(worldBounds.center);
-            Vector3 lossy = go.transform.lossyScale;
-            bc.size = new Vector3(
-                Mathf.Abs(lossy.x) > 0.001f ? worldBounds.size.x / Mathf.Abs(lossy.x) + inflate : worldBounds.size.x + inflate,
-                Mathf.Abs(lossy.y) > 0.001f ? worldBounds.size.y / Mathf.Abs(lossy.y) + inflate : worldBounds.size.y + inflate,
-                Mathf.Abs(lossy.z) > 0.001f ? worldBounds.size.z / Mathf.Abs(lossy.z) + inflate : worldBounds.size.z + inflate);
+            bc.center = local.center;
+            bc.size = local.size + Vector3.one * inflate;
             bc.isTrigger = isTrigger;
         }
 

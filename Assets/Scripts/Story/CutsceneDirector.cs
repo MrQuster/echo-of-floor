@@ -31,6 +31,9 @@ namespace EchoOfFloor
         [SerializeField] private float defaultFov = 68f;
         [SerializeField] private float cutsceneFov = 58f;
 
+        private static float CutsceneDelta => GameManager.Instance != null &&
+            GameManager.Instance.CurrentState == GameState.Paused ? 0f : Time.unscaledDeltaTime;
+
         public bool IsInCutscene { get; private set; }
         public float Letterbox01 { get; private set; }
         public float FadeAlpha01 { get; private set; }
@@ -87,7 +90,7 @@ namespace EchoOfFloor
 
         private void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = CutsceneDelta;
             Letterbox01 = Mathf.MoveTowards(Letterbox01, _targetLetterbox, dt * 2.8f);
             FadeAlpha01 = Mathf.MoveTowards(FadeAlpha01, _targetFade, dt * 1.4f);
         }
@@ -233,16 +236,16 @@ namespace EchoOfFloor
             float t = 0f;
             while (t < duration)
             {
-                t += Time.unscaledDeltaTime;
+                t += CutsceneDelta;
                 float u = Mathf.Clamp01(t / duration);
                 float smooth = u * u * (3f - 2f * u);
 
                 if (cameraPivot != null)
                 {
                     if (u < 0.55f)
-                        cameraPivot.localRotation = Quaternion.Slerp(startRot, midRot, u / 0.55f);
+                        cameraPivot.localRotation = Quaternion.Slerp(startRot, midRot, Mathf.SmoothStep(0f, 1f, u / 0.55f));
                     else
-                        cameraPivot.localRotation = Quaternion.Slerp(midRot, _savedCamLocalRot, (u - 0.55f) / 0.45f);
+                        cameraPivot.localRotation = Quaternion.Slerp(midRot, _savedCamLocalRot, Mathf.SmoothStep(0f, 1f, (u - 0.55f) / 0.45f));
                 }
 
                 if (mainCamera != null)
@@ -289,7 +292,7 @@ namespace EchoOfFloor
             float t = 0f;
             while (t < duration)
             {
-                t += Time.unscaledDeltaTime;
+                t += CutsceneDelta;
                 float u = Mathf.Clamp01(t / duration);
 
                 if (cameraPivot != null)
@@ -349,7 +352,7 @@ namespace EchoOfFloor
             float t = 0f;
             while (t < duration)
             {
-                t += Time.unscaledDeltaTime;
+                t += CutsceneDelta;
                 float u = Mathf.Clamp01(t / duration);
                 float weight = u < 0.22f ? (u / 0.22f) : (u > 0.78f ? (1f - (u - 0.78f) / 0.22f) : 1f);
                 float smooth = weight * weight * (3f - 2f * weight);
@@ -390,7 +393,7 @@ namespace EchoOfFloor
             float t = 0f;
             while (t < duration)
             {
-                t += Time.unscaledDeltaTime;
+                t += CutsceneDelta;
                 float u = Mathf.Clamp01(t / duration);
 
                 if (cameraPivot != null)
@@ -436,7 +439,7 @@ namespace EchoOfFloor
             float t = 0f;
             while (t < duration)
             {
-                t += Time.unscaledDeltaTime;
+                t += CutsceneDelta;
                 float u = Mathf.Clamp01(t / duration);
                 float smooth = u * u * (3f - 2f * u);
 

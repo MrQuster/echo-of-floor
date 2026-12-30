@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build_props.py — Procedural builder for 16 ultra-detailed industrial horror props
+build_props.py — Procedural builder for 17 industrial horror props
 for «Эхо Этажа» (Echo of Floor) — Unity URP + Blender 5.3.1 headless.
 
 Run:
@@ -33,7 +33,7 @@ ROOT_DIR = "/home/honey/EchoOfFloor"
 BLEND_OUT = os.path.join(ROOT_DIR, "Blender", "EchoOfFloor_Props.blend")
 FBX_DIR = os.path.join(ROOT_DIR, "Assets", "Models", "Props")
 RENDERS_DIR = os.path.join(ROOT_DIR, "Renders")
-ARTIFACT_DIR = "/home/honey/.gemini/antigravity/brain/3182b4fe-6197-4f58-9bd3-f60eb18fc8e3"
+ARTIFACT_DIR = os.path.join(ROOT_DIR, "Build", "BlenderProofs")
 
 os.makedirs(FBX_DIR, exist_ok=True)
 os.makedirs(RENDERS_DIR, exist_ok=True)
@@ -1788,6 +1788,31 @@ def build_thrown_nut(col):
     return mb.build(col, uv_scale=8.0)
 
 
+def build_strip_light(col):
+    """Twin tubes with ceramic end caps, wire guards and suspended channel."""
+    mb = MeshBuilder('Prop_StripLight')
+    mb.add_box((1.62, 0.36, 0.095), mat='Mat_DarkIron', bevel=0.025)
+    mb.add_box((1.49, 0.315, 0.035), loc=(0, 0, -0.055), mat='Mat_BrushedSteel')
+    for side in (-1, 1):
+        mb.add_box((0.105, 0.34, 0.145), loc=(side * 0.746, 0, -0.07), bevel=0.014)
+        mb.add_box((0.022, 0.345, 0.15), loc=(side * 0.743, 0, -0.07), mat='Mat_HazardYellow')
+        mb.add_cyl(0.014, 0.61, loc=(side * 0.60, 0, 0.31), mat='Mat_BrushedSteel', segs=8)
+        mb.add_pipe_between((-0.69, side * 0.14, -0.128), (0.69, side * 0.14, -0.128),
+                            radius=0.009, segs=8, mat='Mat_DarkIron')
+    for i in range(-3, 4):
+        x = i * 0.194
+        mb.add_tube_path([(x, -0.16, -0.04), (x, -0.14, -0.15),
+                          (x, 0.14, -0.15), (x, 0.16, -0.04)],
+                         radius=0.006, segs=6, mat='Mat_DarkIron')
+    root = mb.build(col, uv_scale=2.0)
+    tubes = MeshBuilder('Phosphor')
+    for side in (-1, 1):
+        tubes.add_cyl(0.026, 1.40, loc=(0, side * 0.065, -0.106),
+                      rot=(0, math.pi / 2, 0), segs=14, mat='Mat_ScreenGlow')
+    parent_keep_local(tubes.build(col), root)
+    return root
+
+
 def build_handheld_sonar(col):
     """#16 Prop_HandheldSonar — hero FPS viewmodel (~0.24m long), grip centered at (0,0,0),
     emitter faces -Y (Unity +Z forward), analog dial faces +Y (toward player eye).
@@ -1850,9 +1875,17 @@ def build_handheld_sonar(col):
     mb.add_sphere(0.007, loc=tip_pt, mat='Mat_LED_Cyan')
 
     # Rear-facing (toward +Y player camera!) round analog frequency dial
-    mb.add_cyl(0.028, 0.016, loc=(0, 0.046, 0.082), rot=(math.pi * 0.5 - 0.18, 0, 0), segs=22, mat='Mat_CopperBrass')
-    mb.add_cyl(0.022, 0.006, loc=(0, 0.053, 0.083), rot=(math.pi * 0.5 - 0.18, 0, 0), segs=20, mat='Mat_ScreenGlow')
-    mb.add_box((0.003, 0.003, 0.018), loc=(0.004, 0.057, 0.087), rot=(0, -0.55, 0), mat='Mat_PaintedRed', bevel=0.0)
+    dial = (math.pi * 0.5, 0, 0)
+    mb.add_cyl(0.035, 0.020, loc=(0, 0.046, 0.082), rot=dial, segs=36, mat='Mat_CopperBrass')
+    mb.add_cyl(0.029, 0.004, loc=(0, 0.056, 0.082), rot=dial, segs=36, mat='Mat_ScreenGlow')
+    mb.add_torus(0.031, 0.003, major_segs=36, minor_segs=8, loc=(0, 0.058, 0.082), rot=dial, mat='Mat_DarkIron')
+    for i in range(-8, 9):
+        a = math.radians(8 * i)
+        r = 0.024
+        mb.add_box((0.0018, 0.001, 0.006 if i % 4 == 0 else 0.003),
+                   loc=(r * math.sin(a), 0.059, 0.082 + r * math.cos(a)),
+                   rot=(0, a, 0), mat='Mat_DarkIron', bevel=0)
+    mb.add_cyl(0.004, 0.006, loc=(0, 0.061, 0.082), rot=dial, segs=12, mat='Mat_DarkIron')
     # Side knurled tuning wheel + toggle switch
     mb.add_cyl(0.016, 0.014, loc=(0.036, 0.008, 0.080), rot=(0, math.pi * 0.5, 0), segs=14, mat='Mat_CopperBrass')
     mb.add_pipe_between((-0.028, 0.015, 0.095), (-0.040, 0.022, 0.108), radius=0.003, segs=6, mat='Mat_BrushedSteel')
@@ -1871,6 +1904,10 @@ def build_handheld_sonar(col):
         mb.add_box((0.016, 0.014, 0.008), loc=(0, gy, 0.134), mat='Mat_DarkIron', bevel=0.002)
 
     root = mb.build(col, uv_scale=4.5)
+
+    pointer = MeshBuilder('ChargeNeedle')
+    pointer.add_box((0.0027, 0.0016, 0.028), loc=(0, 0, 0.009), mat='Mat_PaintedRed', bevel=0.0004)
+    parent_keep_local(pointer.build(col), root, local_loc=(0, 0.061, 0.082))
 
     # Child: PulseRingLED (separate glowing cyan pulse ring mesh inside emitter!)
     pm = MeshBuilder('PulseRingLED')
@@ -2080,11 +2117,12 @@ def main():
         (lambda: build_breaker_box(props_col), (-1.5, -2.8, 0.96), 0, 'wall back mount (Y=0), faces -Y'),
         (lambda: build_emergency_light(props_col), (0.35, -2.8, 0.96), 0, 'wall back mount (Y=0), faces -Y'),
         (lambda: build_thrown_nut(props_col), (1.75, -2.7, 0.72), 0, 'centered at (0,0,0)'),
+        (lambda: build_strip_light(props_col), (0, 0, 2.95), 0, 'suspended channel, emits down'),
         (lambda: build_handheld_sonar(props_col), (3.0, -2.7, 0.90), -25, 'FP grip at (0,0,0), emitter faces -Y (Unity +Z)'),
     ]
 
     print("=" * 90)
-    print("ECHO OF FLOOR — EXPORTING 16 INDIVIDUAL PROP FBX FILES")
+    print("ECHO OF FLOOR — EXPORTING 17 INDIVIDUAL PROP FBX FILES")
     print("Axis convention: Blender -Y front -> Unity +Z (transform.forward), Blender +Z -> Unity +Y")
     print("=" * 90)
 
@@ -2098,7 +2136,8 @@ def main():
 
         tris, size, bmin, bmax, children = compute_stats(root)
         fbx_path = os.path.join(FBX_DIR, f"{root.name}.fbx")
-        export_prop_fbx(root, fbx_path)
+        if not os.environ.get('EOF_FIXTURES_ONLY') or root.name in ('Prop_StripLight', 'Prop_HandheldSonar'):
+            export_prop_fbx(root, fbx_path)
         fsize = os.path.getsize(fbx_path)
 
         print(
@@ -2108,7 +2147,7 @@ def main():
         )
         built_props.append((root, show_loc, show_rot_z))
 
-    # Arrange all 16 props in a crisp studio showcase grid for master .blend & showcase render
+    # Arrange all 17 props in a crisp studio showcase grid for master .blend & showcase render
     pedestal_col = get_or_create_collection('Show_Pedestals')
     for root, show_loc, show_rot_z in built_props:
         root.location = Vector(show_loc)
@@ -2135,7 +2174,10 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
     print(f"[BLEND] Saved master file: {BLEND_OUT}", flush=True)
 
-    # Render 1: Full 16-prop studio showcase grid
+    if os.environ.get("EOF_SKIP_PROOFS"):
+        return
+
+    # Render 1: Full 17-prop studio showcase grid
     aim_camera(cam_obj, loc=(0.4, -10.8, 4.9), target=(0.4, 0.6, 1.05), lens=28.0)
     showcase_art = os.path.join(ARTIFACT_DIR, 'props_showcase.png')
     showcase_rnd = os.path.join(RENDERS_DIR, 'props_showcase.png')
@@ -2231,7 +2273,7 @@ def main():
             ch.hide_render = False
 
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
-    print("[DONE] All 16 FBX exports, master .blend, and 2 showcase renders completed.", flush=True)
+    print("[DONE] All 17 FBX exports, master .blend, and 2 showcase renders completed.", flush=True)
 
 
 if __name__ == '__main__':

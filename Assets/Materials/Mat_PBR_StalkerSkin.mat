@@ -40,11 +40,12 @@ Material:
     - _BumpScale: 1.35
     - _CloseRimRadius: 1.5
     - _CloseRimStrength: 0.32
-    - _EdgeIntensity: 1.35
+    - _Dampness: 0
+    - _EdgeIntensity: 0.83
     - _EmissiveStrength: 0
     - _EnvReflectionIntensity: 1
-    - _GridIntensity: 0.65
-    - _LeadingGlow: 2.4
+    - _GridIntensity: 0.28
+    - _LeadingGlow: 1.65
     - _Metallic: 0.04
     - _OcclusionStrength: 1
     - _ScanlineScale: 2

@@ -5,7 +5,7 @@ AAA-grade Blender 5.3.1 procedural builder:
   - 57-bone articulated skeleton (56 deform bones + Root)
   - Region-isolated smooth anatomical weights (0 unweighted, strictly <= 4 influences/vert)
   - Analytical digitigrade leg IK solver for zero-slide grounded footsteps
-  - 11 smooth 30fps animation clips with overlapping secondary motion (all pushed to NLA)
+  - 13 smooth 30fps animation clips with overlapping secondary motion (all pushed to NLA)
   - FBX export verified by re-import + EEVEE showcase & rig/animation proof renders
 
 Run headless:
@@ -14,7 +14,6 @@ Run headless:
 
 import math
 import os
-import shutil
 import bpy
 import bmesh
 from mathutils import Vector, Matrix, Euler, Quaternion
@@ -32,7 +31,6 @@ except Exception:
 OUTPUT_BLEND = "/home/honey/EchoOfFloor/Blender/EchoOfFloor_Stalker.blend"
 OUTPUT_FBX = "/home/honey/EchoOfFloor/Assets/Models/Creatures/BlindStalker.fbx"
 RENDERS_DIR = "/home/honey/EchoOfFloor/Renders"
-ARTIFACT_DIR = "/home/honey/.gemini/antigravity/brain/5f409363-f654-497e-90de-6b1d2986ed31"
 
 TURNAROUND_PNG = os.path.join(RENDERS_DIR, "stalker_turnaround.png")
 DRAMATIC_PNG = os.path.join(RENDERS_DIR, "stalker_dramatic.png")
@@ -1416,7 +1414,7 @@ def apply_digitigrade_leg_ik(arm_data, pose_quats, pose_locs, side, ball_target,
 
 
 # =============================================================================
-# 6 AAA-GRADE PROCEDURAL ANIMATION CLIPS
+# 13 PROCEDURAL ANIMATION CLIPS
 # =============================================================================
 def reset_pose(arm_obj):
     for pb in arm_obj.pose.bones:
@@ -1788,6 +1786,8 @@ def build_all_animations(arm_obj):
         set_claw_pose(pq, "R", 22.0, 32.0, splay=9.0, phase=w * 3.0 + 1.4, twitch=8.0)
         set_extra_horror_bones(pq, bristle=12.0 * sniff, scap_flare=10.0 + 5.0 * sniff, jaw_t=10.0 * sniff, tail_sway=12.0 * arc, tail_curl=4.0)
         apply_digitigrade_leg_ik(arm_data, pq, pl, +1, Vector(( 0.24, -0.14, 0.045)), 0.0)
+
+        apply_digitigrade_leg_ik(arm_data, pq, pl, -1, Vector((-0.24, -0.04, 0.045)), 0.0)
 
     actions.append(bake_clip(arm_obj, "Investigate_Sniff", 72, anim_sniff, step=2))
 
@@ -2391,6 +2391,73 @@ def build_all_animations(arm_obj):
         apply_digitigrade_leg_ik(arm_data, pq, pl, -1, r_foot, 0.0)
 
     actions.append(bake_clip(arm_obj, "Stun_SonarRecoil", 42, anim_sonar_recoil, step=1, loop=False))
+
+    # 12. An asymmetric acoustic fix. The nearer dish spreads first. The neck
+    # snaps across, the chest follows, then the wrist and tail settle last.
+    def anim_fix(ad, u, pl, pq):
+        w = math.tau * u
+
+        def motion(t):
+            return (smoothstep((t - 0.07) / 0.10) - 1.65 * smoothstep((t - 0.43) / 0.14)
+                    + 0.65 * smoothstep((t - 0.72) / 0.21))
+
+        turn, chest = motion(u), motion(u - 0.06)
+        click = sum(math.exp(-((u - k) / 0.023) ** 2) for k in (0.10, 0.21, 0.48, 0.56))
+        inhale = math.sin(w - 0.35)
+        set_pelvis_world(ad, pl, 0.052 * chest, 0.022 * inhale, -0.10 - 0.065 * abs(chest))
+        set_arm_rot(ad, pl, pq, "Pelvis", 3, -3 * chest, 4 * chest)
+        for bone, reach in (("Spine1", 3), ("Spine2", 5), ("Spine3_Chest", 7)):
+            set_arm_rot(ad, pl, pq, bone, 5 - 2 * inhale, 3 * chest, reach * chest)
+        set_arm_rot(ad, pl, pq, "Neck1", -3, 8 * turn, 9 * turn)
+        set_arm_rot(ad, pl, pq, "Neck2", -3 - 3 * click, 10 * turn, 11 * turn)
+        set_arm_rot(ad, pl, pq, "Head", -9 + 4 * click, 16 * turn, 17 * turn)
+        set_arm_rot(ad, pl, pq, "Jaw", 9 + 21 * click + 4 * inhale)
+        for side, p in ((1, "L"), (-1, "R")):
+            flare = max(0, side * motion(u + 0.05))
+            guard = max(0, side * motion(u - 0.055))
+            pq[p + "_EarFrill_Base"] = euler_q(6, side * 7, side * (10 + 26 * flare))
+            pq[p + "_EarFrill_Tip"] = euler_q(4, side * 5, side * (8 + 19 * guard + 8 * click))
+            pq[p + "_RibCage"] = euler_q(-2 * inhale, -side * 7 * inhale, 2 * side * inhale)
+            set_arm_rot(ad, pl, pq, p + "_UpperArm", -16 - 29 * guard, side * (9 + 23 * guard))
+            set_arm_rot(ad, pl, pq, p + "_Forearm", -23 - 49 * guard)
+            set_arm_rot(ad, pl, pq, p + "_Hand", 9 + 16 * side * motion(u - 0.065))
+            set_claw_pose(pq, p, 18 - 9 * guard, 24 - 11 * guard, splay=5 + 13 * guard,
+                          phase=w * 3 + side, twitch=5 + 6 * click)
+            apply_digitigrade_leg_ik(ad, pq, pl, side, Vector((0.23 * side, -0.09, 0.045)))
+        set_extra_horror_bones(pq, 7 + 10 * abs(turn), 9 + 9 * abs(chest), 12 * click,
+                               -14 * motion(u - 0.07), -5 * inhale)
+
+    actions.append(bake_clip(arm_obj, "Listen_Triangulate", 66, anim_fix, step=1))
+
+    # 13. Moving search. Low centre of mass, hands testing the air, one
+    # deliberate sweep over two strides. Feet stay in contact on alternate beats.
+    def anim_track(ad, u, pl, pq):
+        phase = (2 * u) % 1
+        w = math.tau * phase
+        sway = math.sin(w)
+        scan = math.sin(math.tau * u)
+        set_pelvis_world(ad, pl, 0.057 * sway, 0, -0.19 + 0.043 * math.cos(2 * w))
+        set_arm_rot(ad, pl, pq, "Pelvis", 7, -4 * sway, -9 * sway)
+        set_arm_rot(ad, pl, pq, "Spine1", 8, 2 * sway, 6 * sway)
+        set_arm_rot(ad, pl, pq, "Spine2", 9, 2 * sway, 7 * sway + 5 * scan)
+        set_arm_rot(ad, pl, pq, "Spine3_Chest", 9, 3 * scan, 7 * scan)
+        set_arm_rot(ad, pl, pq, "Neck1", -6, 4 * scan, 8 * scan)
+        set_arm_rot(ad, pl, pq, "Neck2", -8, 6 * scan, 10 * scan)
+        set_arm_rot(ad, pl, pq, "Head", -14 + 3 * math.cos(w * 2), 12 * scan, 16 * scan)
+        set_arm_rot(ad, pl, pq, "Jaw", 18 + 5 * math.sin(w * 4))
+        for side, p in ((1, "L"), (-1, "R")):
+            swing = side * math.cos(w)
+            pq[p + "_EarFrill_Base"] = euler_q(8, side * 8, 14 * side + 15 * scan)
+            pq[p + "_EarFrill_Tip"] = euler_q(3, side * 6, 12 * side + 7 * math.sin(3 * w))
+            set_arm_rot(ad, pl, pq, p + "_UpperArm", -23 - 27 * swing, 18 * side + 7 * scan)
+            set_arm_rot(ad, pl, pq, p + "_Forearm", -34 - 12 * side * sway)
+            set_arm_rot(ad, pl, pq, p + "_Hand", 16 * side * math.cos(w - 0.9))
+            set_claw_pose(pq, p, 16 - 8 * swing, 24 - 10 * swing, splay=11, phase=w + side, twitch=7)
+            y, z, pitch = swing_foot_curve((phase + (0 if side > 0 else 0.5)) % 1, 0.52, 0.205)
+            apply_digitigrade_leg_ik(ad, pq, pl, side, Vector((0.23 * side, y, z)), pitch)
+        set_extra_horror_bones(pq, 15 + 4 * sway, 16, 10, 19 * math.sin(w - 0.6), -6)
+
+    actions.append(bake_clip(arm_obj, "Track_Low", 42, anim_track, step=1))
     return actions
 
 
@@ -2417,6 +2484,9 @@ def verify_deformations(arm_obj, mesh_obj, actions):
             fp = max(f0 + 1, min(f1, int(round(f0 + (f1 - f0) * frac))))
             cp = sample(fp)
             max_disp = max(max_disp, max((a - b).length for a, b in zip(c0, cp)))
+        if act.name in ("Listen_Triangulate", "Track_Low"):
+            assert max((a - b).length for a, b in zip(c0, cp)) < 0.0001, act.name + " open loop"
+            assert min(v.z for v in cp) > -0.06, act.name + " below floor"
         # Verify floor clearance (feet shouldn't sink far below Z = -0.06)
         min_z = min(min(v.z for v in c0), min(v.z for v in sample(int((f0 + f1) * 0.5))))
         print(f"[ANIM CHECK] {act.name:24s}: frames {f0:2d}..{f1:2d} ({f1-f0+1:2d}f) | max disp = {max_disp:.3f} m | min_z = {min_z:.3f} m")
@@ -2605,7 +2675,7 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
                 draw.line([(x0, 0), (x0, 720)], fill=(38, 60, 78), width=2)
             draw.rectangle([(x0 + 16, 16), (x0 + 122, 42)], fill=(12, 18, 26))
             draw.text((x0 + 26, 23), label, fill=(135, 225, 245))
-        draw.text((20, 692), "BLIND ACOUSTIC STALKER  //  2.35m  //  57 BONES (56 DEFORM)  //  11 CLIPS", fill=(135, 160, 175))
+        draw.text((20, 692), "BLIND ACOUSTIC STALKER  //  2.35m  //  57 BONES (56 DEFORM)  //  13 CLIPS", fill=(135, 160, 175))
         canvas.save(TURNAROUND_PNG)
     print(f"[RENDER] Saved turnaround: {TURNAROUND_PNG}")
 
@@ -2706,7 +2776,7 @@ def render_all_proofs(arm_obj, mesh_obj, actions_by_name):
             draw.line([(cx, 0), (cx, 900)], fill=(38, 95, 115), width=2)
         draw.line([(0, 450), (1600, 450)], fill=(38, 95, 115), width=2)
         draw.rectangle([(520, 864), (1080, 892)], fill=(10, 18, 26))
-        draw.text((542, 872), "57-BONE RIG (56 DEFORM)  //  11 CLIPS  //  IK GROUNDED FEET", fill=(160, 235, 255))
+        draw.text((542, 872), "57-BONE RIG (56 DEFORM)  //  13 CLIPS  //  IK GROUNDED FEET", fill=(160, 235, 255))
         grid.save(SKEL_ANIMS_PNG)
     print(f"[RENDER] Saved skeleton+anims sheet: {SKEL_ANIMS_PNG}")
 
@@ -2794,7 +2864,7 @@ def main():
     arm_obj = build_armature()
     unweighted, max_inf, max_sum_err = assign_anatomical_weights(mesh_obj, arm_obj, vert_regions)
 
-    print("[ANIM] Building 11 AAA animation clips with analytical digitigrade leg IK...")
+    print("[ANIM] Building 13 animation clips with analytical digitigrade leg IK...")
     actions = build_all_animations(arm_obj)
     actions_by_name = {a.name: a for a in actions}
     verify_deformations(arm_obj, mesh_obj, actions)
@@ -2825,7 +2895,7 @@ def main():
     print(f"  Actions ({len(actions)}):        {[a.name for a in actions]}")
     print("=" * 72)
 
-    # Export rigged + 11-animation FBX
+    # Export rigged + 13-animation FBX
     bpy.ops.object.select_all(action='DESELECT')
     arm_obj.select_set(True)
     mesh_obj.select_set(True)
@@ -2849,7 +2919,8 @@ def main():
     print(f"[EXPORT] Exported FBX: {OUTPUT_FBX} ({os.path.getsize(OUTPUT_FBX) / 1024:.1f} KB)")
 
     # Render all showcase PNGs
-    render_all_proofs(arm_obj, mesh_obj, actions_by_name)
+    if not os.environ.get("EOF_SKIP_PROOFS"):
+        render_all_proofs(arm_obj, mesh_obj, actions_by_name)
 
     # Save master .blend
     bpy.ops.wm.save_as_mainfile(filepath=OUTPUT_BLEND)
@@ -2868,7 +2939,7 @@ def main():
         f0, f1 = int(round(a.frame_range[0])), int(round(a.frame_range[1]))
         print(f"    - {a.name:36s} frames {f0:2d}..{f1:2d} ({f1-f0+1:2d}f)")
     print("=" * 72)
-    assert len(imp_actions) >= 11, f"Expected >= 11 imported FBX actions, got {len(imp_actions)}"
+    assert len(imp_actions) >= 13, f"Expected >= 13 imported FBX actions, got {len(imp_actions)}"
 
 
 if __name__ == "__main__":

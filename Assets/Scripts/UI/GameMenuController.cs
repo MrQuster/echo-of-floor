@@ -99,6 +99,8 @@ namespace EchoOfFloor
         private Slider _sensSlider;
         private Slider _volSlider;
         private Slider _fovSlider;
+        private Slider _exposureSlider;
+        private Text _exposureValue;
 
         private readonly List<MenuRow> _activeRows = new List<MenuRow>(8);
         private int _selectedIndex;
@@ -110,6 +112,7 @@ namespace EchoOfFloor
         private Vector3 _menuCamBasePos;
         private Quaternion _menuCamBaseRot;
         private bool _menuCamCached;
+        public const float ShowcaseDistance = 7.35f;
         private float _pingTimer = 1.1f;
         private AudioListener _menuListener;
         private AudioListener _playerListener;
@@ -306,7 +309,13 @@ namespace EchoOfFloor
                 Vector3 toCam = menuCamera != null ? (menuCamera.transform.position - monsterVistaAnchor.position) : Vector3.forward;
                 toCam.y = 0f;
                 Quaternion facing = toCam.sqrMagnitude > 0.001f ? Quaternion.LookRotation(toCam.normalized) : monsterVistaAnchor.rotation;
-                monster.EnterMenuShowcase(monsterVistaAnchor.position, facing);
+                Vector3 mark = monsterVistaAnchor.position;
+                if (menuCamera != null)
+                {
+                    mark = menuCamera.transform.position - toCam.normalized * ShowcaseDistance;
+                    mark.y = monsterVistaAnchor.position.y;
+                }
+                monster.EnterMenuShowcase(mark, facing);
             }
         }
 
@@ -397,7 +406,7 @@ namespace EchoOfFloor
                     _titleText.color = TitleColor;
                     _subtitleText.text = "ПРОТОКОЛ B4";
                     _subtitleText.color = SubRed;
-                    _footerText.text = "v2.1.1  /  LINUX x86_64";
+                    _footerText.text = "v" + Application.version + "  /  LINUX x86_64";
                     AddRow("НАЧАТЬ", BeginGameTransition);
                     AddRow("НАСТРОЙКИ", () => SetSubPanel(SubPanel.Settings));
                     AddRow("УПРАВЛЕНИЕ", () => SetSubPanel(SubPanel.Controls));
@@ -707,7 +716,7 @@ namespace EchoOfFloor
             _rowsParent.anchoredPosition = new Vector2(0f, 26f);
             _rowsParent.sizeDelta = new Vector2(360f, 260f);
 
-            _footerText = CreateText(_primaryColumn, "Footer", "v2.1.1  /  LINUX x86_64", monoFont, 12,
+            _footerText = CreateText(_primaryColumn, "Footer", "v" + Application.version + "  /  LINUX x86_64", monoFont, 12,
                 TextAnchor.LowerLeft, new Vector2(0f, 0f), new Vector2(0f, 44f), new Vector2(440f, 22f), FooterColor);
 
             BuildSettingsDrawer();
@@ -729,6 +738,7 @@ namespace EchoOfFloor
         private void BuildSettingsDrawer()
         {
             _settingsDrawer = CreateDrawerRoot("SettingsDrawer");
+            _settingsDrawer.sizeDelta = new Vector2(480f, 536f);
 
             CreateText(_settingsDrawer, "Header", "НАСТРОЙКИ", monoBoldFont, 15,
                 TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(32f, 0f), new Vector2(420f, 28f), TitleColor);
@@ -764,8 +774,18 @@ namespace EchoOfFloor
                 });
             y -= 78f;
 
+            _exposureSlider = CreateHairlineSlider(_settingsDrawer, "ЯРКОСТЬ СЦЕНЫ", y,
+                GameSettings.MinExposure, GameSettings.MaxExposure, GameSettings.Exposure, out _exposureValue, v =>
+                {
+                    GameSettings.Exposure = v;
+                    GameSettings.ApplyExposure();
+                    GameSettings.Save();
+                    _exposureValue.text = ExposureLabel(v);
+                });
+            y -= 78f;
+
             // Screen mode toggle
-            CreateText(_settingsDrawer, "ScreenLabel", "РЕЖИМ ЭКРАНА", monoFont, 13,
+            CreateText(_settingsDrawer, "ScreenLabel", "РЕЖИМ ЭКРАНА", monoFont, 15,
                 TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(32f, y), new Vector2(240f, 28f), MutedLabelColor);
             _screenModeText = CreateInlineAction(_settingsDrawer, GameSettings.Fullscreen ? "ПОЛНЫЙ ЭКРАН" : "В ОКНЕ",
                 new Vector2(280f, y), new Vector2(180f, 28f), TextAnchor.MiddleRight, monoBoldFont, 14, TitleColor, () =>
@@ -778,7 +798,7 @@ namespace EchoOfFloor
             y -= 42f;
 
             // Invert Y toggle
-            CreateText(_settingsDrawer, "InvertYLabel", "ИНВЕРСИЯ МЫШИ (Y)", monoFont, 13,
+            CreateText(_settingsDrawer, "InvertYLabel", "ИНВЕРСИЯ МЫШИ (Y)", monoFont, 15,
                 TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(32f, y), new Vector2(240f, 28f), MutedLabelColor);
             _invertYText = CreateInlineAction(_settingsDrawer, GameSettings.InvertY ? "ВКЛ" : "ВЫКЛ",
                 new Vector2(280f, y), new Vector2(180f, 28f), TextAnchor.MiddleRight, monoBoldFont, 14, TitleColor, () =>
@@ -871,7 +891,7 @@ namespace EchoOfFloor
         private Slider CreateHairlineSlider(RectTransform parent, string label, float y, float min, float max, float initial,
             out Text valueText, Action<float> onChanged)
         {
-            CreateText(parent, $"Lbl_{label}", label, monoFont, 13,
+            CreateText(parent, $"Lbl_{label}", label, monoFont, 15,
                 TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(32f, y), new Vector2(310f, 22f), MutedLabelColor);
 
             valueText = CreateText(parent, $"Val_{label}", "", monoBoldFont, 14,
@@ -946,8 +966,8 @@ namespace EchoOfFloor
             sl.direction = Slider.Direction.LeftToRight;
             sl.onValueChanged.AddListener(v => onChanged?.Invoke(v));
 
-            // Initial text formatting
-            onChanged?.Invoke(initial);
+            // SyncSettingsUI formats values on open. Invoking callbacks in
+            // Awake could overwrite saved preferences before GameManager loads.
             return sl;
         }
 
@@ -981,6 +1001,8 @@ namespace EchoOfFloor
             return txt;
         }
 
+        private static string ExposureLabel(float value) => value.ToString("+0.0;-0.0;0.0") + " EV";
+
         private void SyncSettingsUI()
         {
             if (_sensSlider != null) _sensSlider.SetValueWithoutNotify(GameSettings.MouseSensitivity);
@@ -988,6 +1010,9 @@ namespace EchoOfFloor
 
             if (_volSlider != null) _volSlider.SetValueWithoutNotify(GameSettings.MasterVolume);
             if (_volValueText != null) _volValueText.text = $"{Mathf.RoundToInt(GameSettings.MasterVolume * 100f)}%";
+
+            if (_exposureSlider != null) _exposureSlider.SetValueWithoutNotify(GameSettings.Exposure);
+            if (_exposureValue != null) _exposureValue.text = ExposureLabel(GameSettings.Exposure);
 
             if (_fovSlider != null) _fovSlider.SetValueWithoutNotify(GameSettings.FieldOfView);
             if (_fovValueText != null) _fovValueText.text = $"{Mathf.RoundToInt(GameSettings.FieldOfView)}°";

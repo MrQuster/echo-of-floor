@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace EchoOfFloor
 {
@@ -10,6 +12,11 @@ namespace EchoOfFloor
     {
         private const string KeySensitivity = "eof_sens";
         private const string KeyVolume = "eof_vol";
+        private const string KeyExposure = "eof_exposure";
+        public const float MinExposure = -1f;
+        public const float MaxExposure = 2f;
+        public static float Exposure { get; set; }
+
         private const string KeyFov = "eof_fov";
         private const string KeyFullscreen = "eof_fullscreen";
         private const string KeyInvertY = "eof_invert_y";
@@ -32,6 +39,7 @@ namespace EchoOfFloor
         {
             MouseSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(KeySensitivity, DefaultSensitivity), 0.5f, 5.0f);
             MasterVolume = Mathf.Clamp(PlayerPrefs.GetFloat(KeyVolume, DefaultVolume), 0.0f, 1.0f);
+            Exposure = Mathf.Clamp(PlayerPrefs.GetFloat(KeyExposure, 0f), MinExposure, MaxExposure);
             FieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(KeyFov, DefaultFov), 60f, 95f);
             Fullscreen = PlayerPrefs.GetInt(KeyFullscreen, DefaultFullscreen ? 1 : 0) != 0;
             InvertY = PlayerPrefs.GetInt(KeyInvertY, DefaultInvertY ? 1 : 0) != 0;
@@ -47,6 +55,7 @@ namespace EchoOfFloor
             PlayerPrefs.SetFloat(KeySensitivity, MouseSensitivity);
             PlayerPrefs.SetFloat(KeyVolume, MasterVolume);
             PlayerPrefs.SetFloat(KeyFov, FieldOfView);
+            PlayerPrefs.SetFloat(KeyExposure, Mathf.Clamp(Exposure, MinExposure, MaxExposure));
             PlayerPrefs.SetInt(KeyFullscreen, Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(KeyInvertY, InvertY ? 1 : 0);
             PlayerPrefs.Save();
@@ -57,9 +66,23 @@ namespace EchoOfFloor
             MouseSensitivity = DefaultSensitivity;
             MasterVolume = DefaultVolume;
             FieldOfView = DefaultFov;
+            Exposure = 0f;
             Fullscreen = DefaultFullscreen;
             InvertY = DefaultInvertY;
             Save();
+        }
+
+        private static Volume _volume;
+
+        public static void ApplyExposure()
+        {
+            if (_volume == null) _volume = Object.FindObjectOfType<Volume>();
+            // Always offset the authored value. Only write to this scene's
+            // runtime instance, so dragging the slider cannot alter the asset.
+            if (_volume != null && _volume.sharedProfile != null &&
+                _volume.sharedProfile.TryGet(out ColorAdjustments authored) &&
+                _volume.profile.TryGet(out ColorAdjustments active))
+                active.postExposure.Override(authored.postExposure.value + Mathf.Clamp(Exposure, MinExposure, MaxExposure));
         }
 
         public static void Apply(PlayerController player, Camera mainCamera, CutsceneDirector director)
@@ -68,6 +91,7 @@ namespace EchoOfFloor
                 Load();
 
             AudioListener.volume = MasterVolume;
+            ApplyExposure();
 
             if (Screen.fullScreen != Fullscreen)
                 Screen.fullScreen = Fullscreen;

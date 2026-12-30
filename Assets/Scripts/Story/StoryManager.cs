@@ -99,6 +99,8 @@ namespace EchoOfFloor
             if (!_subscribedToGameManager)
                 TrySubscribeGameManager();
 
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused)
+                return;
             float dt = Time.unscaledDeltaTime;
 
             if (_introPending)
@@ -295,6 +297,11 @@ namespace EchoOfFloor
 
         private void HandleGameStateChanged(GameState state)
         {
+            if (voSource != null && _activeLine != null)
+            {
+                if (state == GameState.Paused) voSource.Pause();
+                else if (state == GameState.Playing) voSource.UnPause();
+            }
             if (state == GameState.Caught)
                 NotifyCaught();
             else if (state == GameState.Victory)

@@ -38,6 +38,9 @@ Shader "EchoOfFloor/SonarWaterURP"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile _ _FORWARD_PLUS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -81,16 +84,7 @@ Shader "EchoOfFloor/SonarWaterURP"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            float3 GetWaveColor(float waveType)
-            {
-                if (waveType < 0.5)
-                    return float3(0.14, 0.90, 1.00);
-                if (waveType < 1.5)
-                    return float3(1.00, 0.68, 0.18);
-                if (waveType < 2.5)
-                    return float3(1.00, 0.14, 0.20);
-                return float3(1.00, 0.86, 0.26);
-            }
+            #include "AcousticFront.hlsl"
 
             Varyings Vert(Attributes input)
             {
@@ -132,29 +126,14 @@ Shader "EchoOfFloor/SonarWaterURP"
                 float3 finalColor = _BaseColor.rgb;
                 float finalAlpha = _BaseColor.a;
 
-                // Real-time box-projected Reflection Probe mirror reflection weighted by Fresnel
-                half3 reflVec = reflect(-viewDirWS, perturbedNormal);
-                half3 envRefl = GlossyEnvironmentReflection(reflVec, input.positionWS, 0.08h, 1.0h);
-                finalColor += envRefl * (0.14 + fresnel * 0.86) * _ReflectionStrength;
-
-                // Real-time URP additional-light specular glints on water ripples
-                #ifdef _ADDITIONAL_LIGHTS
-                uint pixelLightCount = GetAdditionalLightsCount();
-                for (uint li = 0u; li < pixelLightCount; ++li)
-                {
-                    Light light = GetAdditionalLight(li, input.positionWS);
-                    float3 hVec = normalize(light.direction + viewDirWS);
-                    float spec = pow(saturate(dot(perturbedNormal, hVec)), _SpecularPower);
-                    finalColor += light.color * light.distanceAttenuation * spec * 1.2;
-                }
-                #endif
-
+                float2 slopes = 0.0;
                 // Close-range player proximity shimmer
                 float playerDist = distance(input.positionWS, _PlayerPos);
                 float closeFade = 1.0 - smoothstep(0.2, _CloseRimRadius, playerDist);
                 float playerRipple = 0.5 + 0.5 * sin(playerDist * 14.0 - t * 4.5);
                 finalColor += float3(0.10, 0.45, 0.62) * closeFade * (0.25 + fresnel * 0.9 + edgeRim * 0.6) * (0.65 + 0.35 * playerRipple) * _CloseRimStrength;
 
+                float footprint = length(fwidth(input.positionWS));
                 int count = clamp(_SonarCount, 0, MAX_SONAR_WAVES);
 
                 [loop]
@@ -172,7 +151,7 @@ Shader "EchoOfFloor/SonarWaterURP"
                         continue;
 
                     float2 deltaXZ = pXZ - originRadius.xz;
-                    float outerBound = currentRadius + 0.6;
+                    float outerBound = currentRadius + waveWidth * 0.45;
                     float distSq = dot(deltaXZ, deltaXZ);
                     if (distSq > outerBound * outerBound)
                         continue;
@@ -182,7 +161,7 @@ Shader "EchoOfFloor/SonarWaterURP"
                     if (distSq < innerBound * innerBound)
                         continue;
 
-                    float dist = sqrt(distSq);
+                    float dist = sqrt(distSq + (input.positionWS.y - originRadius.y) * (input.positionWS.y - originRadius.y));
                     float2 dirXZ = deltaXZ / max(dist, 0.001);
                     float behindFront = currentRadius - dist;
 
@@ -190,21 +169,37 @@ Shader "EchoOfFloor/SonarWaterURP"
                     float weight = intensity * distFade;
                     float3 waveCol = GetWaveColor(params.w);
 
-                    float phase = dist * _RippleFrequency - t * _RippleSpeed;
+                    float phase = behindFront * _RippleFrequency - t * _RippleSpeed;
                     float ringWaves = pow(saturate(0.5 + 0.5 * sin(phase)), 4.0);
-                    float leadRing = exp(-pow(behindFront / max(waveWidth * 0.22, 0.08), 2.0));
+                    float2 front = PressureFront(behindFront, waveWidth, footprint);
+                    float leadRing = front.x + front.y;
                     float trailFade = smoothstep(-0.25, 0.25, behindFront) * (1.0 - saturate(behindFront / trailWidth));
 
-                    float dRipple = cos(phase) * trailFade * 0.22;
-                    float3 rippleN = normalize(perturbedNormal + float3(dirXZ.x * dRipple, 0.0, dirXZ.y * dRipple));
-                    float3 lightDir = normalize(float3(-dirXZ.x * 0.7, 0.75, -dirXZ.y * 0.7));
-                    float3 halfVec = normalize(lightDir + viewDirWS);
-                    float spec = pow(saturate(dot(rippleN, halfVec)), _SpecularPower);
-
-                    float luminance = leadRing * 1.9 + ringWaves * trailFade * 0.95 + edgeRim * trailFade * 0.65;
-                    finalColor += waveCol * (luminance + spec * 1.65) * weight;
+                    slopes += dirXZ * (cos(phase) * trailFade * 0.14 + leadRing * 0.12) * weight;
+                    float luminance = leadRing * 1.55 + ringWaves * trailFade * 0.26 + edgeRim * trailFade * 0.25;
+                    finalColor += waveCol * luminance * weight;
                     finalAlpha = saturate(finalAlpha + (leadRing * 0.22 + ringWaves * trailFade * 0.14) * weight);
                 }
+
+                // Reflect the actual wave normal in both the probe and local light highlights.
+                perturbedNormal = normalize(perturbedNormal + float3(slopes.x, 0, slopes.y));
+                fresnel = pow(1.0 - saturate(dot(perturbedNormal, viewDirWS)), 4.0);
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                half3 reflVec = reflect(-viewDirWS, perturbedNormal);
+                half3 envRefl = GlossyEnvironmentReflection(reflVec, input.positionWS, 0.13h, 1.0h,
+                                                          inputData.normalizedScreenSpaceUV);
+                finalColor += envRefl * (0.07 + fresnel * 0.86) * _ReflectionStrength;
+                #ifdef _ADDITIONAL_LIGHTS
+                uint pixelLightCount = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(pixelLightCount)
+                    Light light = GetAdditionalLight(lightIndex, input.positionWS, half4(1,1,1,1));
+                    float3 hVec = SafeNormalize(light.direction + viewDirWS);
+                    float spec = pow(saturate(dot(perturbedNormal, hVec)), _SpecularPower);
+                    finalColor += light.color * light.distanceAttenuation * light.shadowAttenuation * spec * 0.65;
+                LIGHT_LOOP_END
+                #endif
 
                 finalColor = MixFog(finalColor, input.fogFactor);
                 return half4(finalColor, finalAlpha);

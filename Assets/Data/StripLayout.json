@@ -1,0 +1,22 @@
+{
+  "lamps": [
+    {"x": 13.35, "z": 12.0, "yaw": 90, "tint": "ice", "circuit": 1},
+    {"x": 7.4, "z": 11.8, "yaw": 0, "tint": "sodium", "circuit": 2},
+    {"x": -1.4, "z": 8.7, "yaw": 0, "tint": "ice", "circuit": 3},
+    {"x": 14.8, "z": 1.0, "yaw": 90, "tint": "sodium", "circuit": 2},
+    {"x": 6.5, "z": 1.0, "yaw": 90, "tint": "ice", "circuit": 1},
+    {"x": -6.0, "z": 1.0, "yaw": 90, "tint": "ice", "circuit": 3},
+    {"x": -14.0, "z": 4.0, "yaw": 0, "tint": "alarm", "circuit": 4},
+    {"x": 3.9, "z": -20.0, "yaw": 90, "tint": "ice", "circuit": 3},
+    {"x": 10.2, "z": -20.0, "yaw": 90, "tint": "sodium", "circuit": 4},
+    {"x": 18.6, "z": -20.0, "yaw": 90, "tint": "ice", "circuit": 2},
+    {"x": -10.0, "z": -20.0, "yaw": 90, "tint": "alarm", "circuit": 5},
+    {"x": 24.5, "z": -6.0, "yaw": 0, "tint": "ice", "circuit": 3},
+    {"x": 24.5, "z": 14.0, "yaw": 0, "tint": "sodium", "circuit": 1},
+    {"x": -24.5, "z": -12.0, "yaw": 0, "tint": "ice", "circuit": 4},
+    {"x": -24.5, "z": 6.0, "yaw": 0, "tint": "alarm", "circuit": 5},
+    {"x": -34.2, "z": -1.5, "yaw": 0, "tint": "mist", "circuit": 5},
+    {"x": -11.0, "z": 11.2, "yaw": 90, "tint": "mist", "circuit": 4},
+    {"x": -1.0, "z": 21.0, "yaw": 90, "tint": "sodium", "circuit": 5}
+  ]
+}
