@@ -246,10 +246,9 @@ namespace EchoOfFloor.Editor
             catch (Exception ex)
             {
                 Debug.LogException(ex);
-                if (!Application.isBatchMode)
-                {
-                    EditorUtility.DisplayDialog("Echo of Floor — Build Error", ex.Message, "OK");
-                }
+                if (Application.isBatchMode)
+                    throw;
+                EditorUtility.DisplayDialog("Echo of Floor — Build Error", ex.Message, "OK");
             }
             finally
             {
@@ -292,7 +291,8 @@ namespace EchoOfFloor.Editor
             }
 
             // Ensure URP Renderer has PostProcessData assigned so post-processing passes are never null
-            if (urp.scriptableRendererData is UniversalRendererData urd && urd.postProcessData == null)
+            UniversalRendererData urd = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(UrpRendererPath);
+            if (urd != null && urd.postProcessData == null)
             {
                 PostProcessData ppData = AssetDatabase.LoadAssetAtPath<PostProcessData>(
                     "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
@@ -836,7 +836,7 @@ namespace EchoOfFloor.Editor
             aToIdle.duration = 0.18f;
 
             EditorUtility.SetDirty(controller);
-            Debug.Log($"[EchoOfFloor] BlindStalker.controller built with {clips.Count}/6 FBX clips: {string.Join(", ", clips.Keys)}");
+            Debug.Log($"[EchoOfFloor] BlindStalker.controller built with {clips.Count}/7 FBX clips: {string.Join(", ", clips.Keys)}");
             return controller;
         }
 
@@ -910,7 +910,8 @@ namespace EchoOfFloor.Editor
             ai.SetReferences(waypoints, player, anim, audioBank);
 
             // Attach StalkerEffectsController: head crimson glow, 3D wet breathing, spores & scream/attack burst particles
-            Transform headBone = FindChildContains(monster.transform, "Head") ?? monster.transform;
+            Transform headBone = FindChildContains(monster.transform, "Head");
+            if (headBone == null) headBone = monster.transform;
             GameObject headFx = new GameObject("StalkerHeadFX");
             headFx.transform.SetParent(headBone, false);
             headFx.transform.localPosition = headBone == monster.transform ? new Vector3(0f, 2.0f, 0.25f) : new Vector3(0f, 0.12f, 0.08f);
@@ -1041,20 +1042,23 @@ namespace EchoOfFloor.Editor
 
             Transform left = FindChildContains(go.transform, "DoorLeft");
             Transform right = FindChildContains(go.transform, "DoorRight");
-            Renderer indicator = FindRendererContains(go.transform, "Indicator") ?? FindRendererContains(go.transform, "LED");
+            Renderer indicator = FindRendererContains(go.transform, "Indicator");
+            if (indicator == null) indicator = FindRendererContains(go.transform, "LED");
             if (indicator != null) indicator.sharedMaterial = matRed;
 
             // Put solid sliding colliders & carving NavMeshObstacles on DoorLeft / DoorRight so doorway opens cleanly
             if (left != null)
             {
                 EnsureBoxColliderFromRenderers(left.gameObject, false, 0.0f);
-                var obsL = left.gameObject.GetComponent<UnityEngine.AI.NavMeshObstacle>() ?? left.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                var obsL = left.gameObject.GetComponent<UnityEngine.AI.NavMeshObstacle>();
+                if (obsL == null) obsL = left.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
                 obsL.carving = true;
             }
             if (right != null)
             {
                 EnsureBoxColliderFromRenderers(right.gameObject, false, 0.0f);
-                var obsR = right.gameObject.GetComponent<UnityEngine.AI.NavMeshObstacle>() ?? right.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                var obsR = right.gameObject.GetComponent<UnityEngine.AI.NavMeshObstacle>();
+                if (obsR == null) obsR = right.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
                 obsR.carving = true;
             }
 
@@ -1183,8 +1187,10 @@ namespace EchoOfFloor.Editor
                 parent, matWorld, matAmber, bank);
 
             // 3. Containment Cryo Bay -> vo_07_morozova_log3
+            Transform log3Anchor = GetAnchor(anchors, "Anchor_Prop_SupplyCrate_07");
+            if (log3Anchor == null) log3Anchor = GetAnchor(anchors, "Anchor_MonsterSpawn");
             SpawnAudioLog("AudioLog_03_Containment",
-                GetAnchor(anchors, "Anchor_Prop_SupplyCrate_07") ?? GetAnchor(anchors, "Anchor_MonsterSpawn"),
+                log3Anchor,
                 new Vector3(0.0f, 0.72f, 0.0f),
                 "vo_07_morozova_log3", "Запись д-ра Морозовой #3",
                 parent, matWorld, matAmber, bank);

@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_PBR_IndustrialMetal
+  m_Shader: {fileID: 4800000, guid: a1b2c3d4e5f647899012345678900001, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 4ef974247a0957380b13951dcce9f261, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 25b99e8604ec63747a7aeff5aeb8d453, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: a15ba511fbd3fe0ea99728a4b79b9c31, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpScale: 1.1
+    - _CloseRimRadius: 1.5
+    - _CloseRimStrength: 0.32
+    - _EdgeIntensity: 1.35
+    - _EmissiveStrength: 0
+    - _EnvReflectionIntensity: 1
+    - _GridIntensity: 0.65
+    - _LeadingGlow: 2.4
+    - _Metallic: 0.78
+    - _OcclusionStrength: 1
+    - _ScanlineScale: 2
+    - _Smoothness: 0.62
+    m_Colors:
+    - _BaseColor: {r: 0.78, g: 0.82, b: 0.86, a: 1}
+    - _CloseRimColor: {r: 0.14, g: 0.48, b: 0.66, a: 1}
+    - _EmissiveHint: {r: 0, g: 0, b: 0, a: 1}
+  m_BuildTextureStacks: []

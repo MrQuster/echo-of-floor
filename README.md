@@ -12,19 +12,18 @@
 
 ---
 
-## Быстрая установка на Linux
+## Быстрая установка на Linux (готовый билд, Unity НЕ требуется!)
 
-Установка одной командой (скачает проект в `~/Games/EchoOfFloor`, создаст CLI-лаунчер `~/.local/bin/echo-of-floor` и ярлык в меню приложений):
+Установка одной командой — скрипт автоматически скачает готовый нативный Linux-билд `EchoOfFloor-Linux-x86_64.tar.gz` из [GitHub Releases](https://github.com/MrQuster/echo-of-floor/releases/latest) в `~/Games/EchoOfFloor`, создаст CLI-лаунчер `~/.local/bin/echo-of-floor` и ярлык в меню приложений:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MrQuster/echo-of-floor/main/install-linux.sh | bash
 ```
 
-Или локально из клонированного репозитория:
+Для разработчиков (клонировать полный Unity/Blender проект вместо только готового билда):
 
 ```bash
-git clone https://github.com/MrQuster/echo-of-floor.git ~/Games/EchoOfFloor
-cd ~/Games/EchoOfFloor && ./install-linux.sh
+curl -fsSL https://raw.githubusercontent.com/MrQuster/echo-of-floor/main/install-linux.sh | bash -s -- --source
 ```
 
 ### Команды лаунчера `echo-of-floor`

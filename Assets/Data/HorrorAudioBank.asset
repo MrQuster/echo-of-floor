@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d287efbd2fd138cbb8eaf52cd619e8e7, type: 3}
+  m_Name: HorrorAudioBank
+  m_EditorClassIdentifier: 
+  sonarPing: {fileID: 8300000, guid: 1528002798bbf535abfd86a152129d94, type: 3}
+  footstepConcrete: {fileID: 8300000, guid: f7eae479984d26a4a9e42bd828087332, type: 3}
+  footstepWater: {fileID: 8300000, guid: 2e7471b90ecc2039199d64e448a6ec96, type: 3}
+  footstepGrate: {fileID: 8300000, guid: dcfe8e1c5eda27d9f86eba28805570d1, type: 3}
+  nutClink: {fileID: 8300000, guid: 1c637a9edc0eb63b2b59b205371103b9, type: 3}
+  breakerPull: {fileID: 8300000, guid: c27722283b336671d95c40739314bc7f, type: 3}
+  powerSurgeAlarm: {fileID: 8300000, guid: aed21fb41d1c077a8805cfbadc77c50b, type: 3}
+  lockerCreak: {fileID: 8300000, guid: 80817c84c38b72dc89c73d5bceab35fa, type: 3}
+  elevatorBell: {fileID: 8300000, guid: bf3d1c66b3f8c10488285215c13ca4cf, type: 3}
+  elevatorDoors: {fileID: 8300000, guid: 5698c749689adb03b9c51fd4a542907e, type: 3}
+  monsterStomp: {fileID: 8300000, guid: ff8647595657d31b2905329fa5e82afd, type: 3}
+  monsterScreech: {fileID: 8300000, guid: 33cb88f4652dffad5bdcf36ba06371f9, type: 3}
+  monsterBreathLoop: {fileID: 8300000, guid: 26563cbc92502e67a938e49290e8426f, type: 3}
+  monsterEcholocateClick: {fileID: 8300000, guid: a31ac89011d0a85c49808ec241c41632, type: 3}
+  monsterClawScrape: {fileID: 8300000, guid: add0c162d7f81b042a68ebd1ad7183fc, type: 3}
+  monsterAttackSlash: {fileID: 8300000, guid: 650f42fd6d5523f249bdb2107058d933, type: 3}
+  ambientDrone: {fileID: 8300000, guid: 5ccc9220e557b7e44b611f8a9c5c12ec, type: 3}
