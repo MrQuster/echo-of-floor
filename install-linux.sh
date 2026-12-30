@@ -109,24 +109,101 @@ PROJECT_DIR="${INSTALL_DIR}"
 LINUX_BIN="\${PROJECT_DIR}/Build/Linux/EchoOfFloor.x86_64"
 
 open_in_unity_hub() {
+    local appimage=""
+    for candidate in "\${HOME}"/Applications/UnityHub*.AppImage "\${HOME}"/Downloads/UnityHub*.AppImage; do
+        if [[ -x "\${candidate}" ]]; then
+            appimage="\${candidate}"
+            break
+        fi
+    done
+
     if command -v unityhub >/dev/null 2>&1; then
         nohup unityhub --openProject "\${PROJECT_DIR}" >/dev/null 2>&1 &
         echo "Открываю проект в Unity Hub: \${PROJECT_DIR}"
+        return 0
+    elif [[ -x "/opt/unityhub/unityhub" ]]; then
+        nohup /opt/unityhub/unityhub --openProject "\${PROJECT_DIR}" >/dev/null 2>&1 &
+        echo "Открываю проект в Unity Hub (/opt/unityhub): \${PROJECT_DIR}"
+        return 0
     elif command -v flatpak >/dev/null 2>&1 && flatpak info com.unity.UnityHub >/dev/null 2>&1; then
         nohup flatpak run com.unity.UnityHub --openProject "\${PROJECT_DIR}" >/dev/null 2>&1 &
         echo "Открываю проект в Unity Hub (Flatpak): \${PROJECT_DIR}"
-    else
-        cat <<'HELP'
-Unity Hub не найден. Установите Unity Hub для сборки/запуска игры:
+        return 0
+    elif [[ -n "\${appimage}" ]]; then
+        nohup "\${appimage}" --openProject "\${PROJECT_DIR}" >/dev/null 2>&1 &
+        echo "Открываю проект в Unity Hub (AppImage): \${appimage}"
+        return 0
+    fi
+    return 1
+}
+
+show_install_help() {
+    cat <<HELP
+Unity Hub и собранный бинарник EchoOfFloor.x86_64 пока не найдены.
+
+Чтобы собрать и запустить нативную Unity-версию игры:
   • Arch Linux:     yay -S unityhub
+  • Flatpak:        flatpak install flathub com.unity.UnityHub
   • Debian/Ubuntu:  https://docs.unity3d.com/hub/manual/InstallHub.html#install-hub-linux
   • Fedora:         https://docs.unity3d.com/hub/manual/InstallHub.html#install-hub-linux
-  • Flatpak:        flatpak install flathub com.unity.UnityHub
 
-После установки откройте папку проекта:
+Дальше:
+  1. Установите Unity 2022.3 LTS (или Unity 6) с модулем Linux Build Support.
+  2. Выполните: echo-of-floor --build-linux
+     (или откройте \${PROJECT_DIR} в Unity Hub -> Tools -> Echo of Floor -> Build Floor B4 Scene)
 HELP
-        echo "  \${PROJECT_DIR}"
-        echo "И выберите меню: Tools -> Echo of Floor -> Build Floor B4 Scene"
+}
+
+open_blender_scene() {
+    local blend="\${PROJECT_DIR}/Blender/EchoOfFloor_CompleteScene.blend"
+    if command -v blender >/dev/null 2>&1; then
+        nohup blender "\${blend}" >/dev/null 2>&1 &
+        echo "Открываю сцену в Blender: \${blend}"
+    else
+        echo "[ERROR] Blender не найден. Установите Blender 5.x (или 4.x)." >&2
+        if [[ ! -t 1 ]] && command -v zenity >/dev/null 2>&1; then
+            zenity --error --title="Эхо Этажа: Протокол B4" --text="Blender не найден в системе." 2>/dev/null || true
+        fi
+        exit 1
+    fi
+}
+
+show_missing_build_gui() {
+    if command -v zenity >/dev/null 2>&1; then
+        local choice=""
+        choice="\$(zenity --list \\
+            --title="Эхо Этажа: Протокол B4 — требуется сборка" \\
+            --width=600 --height=330 \\
+            --text="Игра ещё не скомпилирована в Linux-бинарник:\n\${LINUX_BIN}\n\nUnity Hub / Unity Editor не найдены на этом ПК.\nВыберите действие:" \\
+            --column="Действие" --column="Описание" \\
+            "blender" "Открыть полную 3D-сцену и риг Слухача в Blender" \\
+            "folder"  "Открыть папку проекта (\${PROJECT_DIR})" \\
+            "verify"  "Запустить QA-проверку всех ассетов и скриптов" \\
+            "help"    "Показать инструкцию установки Unity Hub (Arch / Flatpak)" \\
+            2>/dev/null || true)"
+        case "\${choice}" in
+            blender)
+                open_blender_scene
+                ;;
+            folder)
+                xdg-open "\${PROJECT_DIR}" >/dev/null 2>&1 &
+                ;;
+            verify)
+                if command -v python3 >/dev/null 2>&1; then
+                    python3 "\${PROJECT_DIR}/tools/verify_project.py" | \\
+                        zenity --text-info --title="Echo of Floor — QA проверка" --width=760 --height=520 --font="monospace 10" 2>/dev/null || true
+                else
+                    zenity --error --title="Эхо Этажа" --text="python3 не найден." 2>/dev/null || true
+                fi
+                ;;
+            help)
+                show_install_help | zenity --text-info --title="Как установить Unity Hub и собрать игру" --width=680 --height=340 --font="monospace 10" 2>/dev/null || true
+                ;;
+        esac
+    elif command -v kdialog >/dev/null 2>&1; then
+        kdialog --title "Эхо Этажа: Протокол B4" --msgbox "\$(show_install_help)" 2>/dev/null || true
+    elif command -v notify-send >/dev/null 2>&1; then
+        notify-send "Эхо Этажа: Протокол B4" "Нужен Unity Hub для сборки EchoOfFloor.x86_64. Запустите echo-of-floor в терминале для справки." 2>/dev/null || true
     fi
 }
 
@@ -134,24 +211,27 @@ case "\${1:---play}" in
     --play)
         if [[ -x "\${LINUX_BIN}" ]]; then
             exec "\${LINUX_BIN}" "\${@:2}"
-        else
-            echo "Собранный Linux билд пока отсутствует (\${LINUX_BIN})."
-            echo "Совет: echo-of-floor --build-linux (если установлен Unity Editor)"
-            open_in_unity_hub
+        fi
+        echo "Собранный Linux билд пока отсутствует (\${LINUX_BIN})."
+        echo "Совет: echo-of-floor --build-linux (если установлен Unity Editor)"
+        if ! open_in_unity_hub; then
+            show_install_help
+            if [[ ! -t 1 && -n "\${DISPLAY:-}\${WAYLAND_DISPLAY:-}" ]]; then
+                show_missing_build_gui
+            fi
         fi
         ;;
     --unity)
-        open_in_unity_hub
-        ;;
-    --blender)
-        BLEND="\${PROJECT_DIR}/Blender/EchoOfFloor_CompleteScene.blend"
-        if command -v blender >/dev/null 2>&1; then
-            nohup blender "\${BLEND}" >/dev/null 2>&1 &
-            echo "Открываю сцену в Blender: \${BLEND}"
-        else
-            echo "[ERROR] Blender не найден. Установите Blender 5.x (или 4.x)." >&2
+        if ! open_in_unity_hub; then
+            show_install_help
+            if [[ ! -t 1 && -n "\${DISPLAY:-}\${WAYLAND_DISPLAY:-}" ]]; then
+                show_missing_build_gui
+            fi
             exit 1
         fi
+        ;;
+    --blender)
+        open_blender_scene
         ;;
     --build-linux)
         exec "\${PROJECT_DIR}/scripts/build_linux.sh"
