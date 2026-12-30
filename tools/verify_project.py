@@ -262,6 +262,13 @@ def verify_optimizations(cs_contents):
     check("PBR", "StalkerEffectsController present", "Assets/Scripts/AI/StalkerEffectsController.cs" in cs_contents)
     check("PBR", "CutsceneDirector present", "Assets/Scripts/Story/CutsceneDirector.cs" in cs_contents)
     check("PBR", "StoryEventTrigger present", "Assets/Scripts/Story/StoryEventTrigger.cs" in cs_contents)
+    check("Menu", "GameMenuController present", "Assets/Scripts/UI/GameMenuController.cs" in cs_contents)
+    check("Menu", "GameSettings present", "Assets/Scripts/Core/GameSettings.cs" in cs_contents)
+    check("Menu", "EventSystem wired in Builder", "EventSystem" in builder)
+    check("Menu", "GameState.MainMenu defined", "MainMenu" in cs_contents.get("Assets/Scripts/Core/GameManager.cs", ""))
+    for fnt in ("AdwaitaSans-Regular.ttf", "AdwaitaMono-Regular.ttf", "AdwaitaMono-Bold.ttf"):
+        fp = os.path.join(ROOT, "Assets/Fonts", fnt)
+        check("Menu", f"Font {fnt}", os.path.isfile(fp) and os.path.getsize(fp) > 100_000)
     for clip in ("Search_Sweep", "Cutscene_PodBreakout", "Cutscene_CorridorStalk", "Cutscene_KillGrab", "Stun_SonarRecoil"):
         check("Anim", f"Clip {clip} wired in Builder", clip in builder)
     check("Game", "5 breakers required", "breakersRequired\", 5" in builder and "breakersRequired = 5" in cs_contents.get("Assets/Scripts/Core/GameManager.cs", ""))

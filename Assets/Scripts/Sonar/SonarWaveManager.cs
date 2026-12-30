@@ -100,6 +100,13 @@ namespace EchoOfFloor
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.MainMenu)
+            {
+                UpdateWaves(Time.deltaTime);
+                PushWavesToShaders();
+                return;
+            }
+
             if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
             {
                 PushWavesToShaders();

@@ -83,6 +83,9 @@ namespace EchoOfFloor
         private Quaternion _savedRotBeforeCutscene;
         private bool _hasSavedCutsceneTransform;
         private AnimatorUpdateMode _savedAnimUpdateMode = AnimatorUpdateMode.Normal;
+        private Vector3 _spawnPos;
+        private Quaternion _spawnRot;
+        private bool _inMenuShowcase;
         private int _acousticObstacleLayer;
 
         // Pre-allocated raycast buffer (zero per-sound GC)
@@ -109,6 +112,8 @@ namespace EchoOfFloor
             if (effects == null)
                 effects = GetComponent<StalkerEffectsController>();
 
+            _spawnPos = transform.position;
+            _spawnRot = transform.rotation;
             _acousticObstacleLayer = LayerMask.NameToLayer("AcousticObstacle");
             CacheAnimatorParameters();
         }
@@ -128,6 +133,49 @@ namespace EchoOfFloor
             if (player == null)
                 player = FindObjectOfType<PlayerController>();
 
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.MainMenu)
+            {
+                bool valid = NavMesh.SamplePosition(_spawnPos, out _, 6f, NavMesh.AllAreas);
+                Debug.Log($"[EchoOfFloor] BlindStalker NavMesh verified at spawn: valid={valid}, waypoints={(patrolWaypoints != null ? patrolWaypoints.Length : 0)}");
+                return;
+            }
+
+            EnableAgentAndStartPatrol();
+        }
+
+        public void EnterMenuShowcase(Vector3 pos, Quaternion rot)
+        {
+            _inMenuShowcase = true;
+            if (_agent != null && _agent.enabled)
+            {
+                if (_agent.isOnNavMesh)
+                    _agent.isStopped = true;
+                _agent.enabled = false;
+            }
+
+            transform.SetPositionAndRotation(pos, rot);
+            if (animator != null)
+            {
+                if (_animParams.Contains(SpeedHash))
+                    animator.SetFloat(SpeedHash, 0f);
+                if (_animParams.Contains(IsChasingHash))
+                    animator.SetBool(IsChasingHash, false);
+                if (_animParams.Contains(IsInvestigatingHash))
+                    animator.SetBool(IsInvestigatingHash, false);
+                if (_animParams.Contains(IsSearchingHash))
+                    animator.SetBool(IsSearchingHash, false);
+            }
+        }
+
+        public void ExitMenuShowcaseAndStart()
+        {
+            _inMenuShowcase = false;
+            transform.SetPositionAndRotation(_spawnPos, _spawnRot);
+            EnableAgentAndStartPatrol();
+        }
+
+        private void EnableAgentAndStartPatrol()
+        {
             if (_agent != null && !_agent.enabled)
             {
                 if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 6f, NavMesh.AllAreas))
@@ -142,6 +190,9 @@ namespace EchoOfFloor
 
         private void Update()
         {
+            if (_inMenuShowcase)
+                return;
+
             if (CurrentState == MonsterState.Cutscene)
             {
                 if (_cutsceneTimer > 0f)
@@ -172,7 +223,7 @@ namespace EchoOfFloor
 
         private void HandleSoundHeard(SoundEvent evt)
         {
-            if (CurrentState == MonsterState.Attack || CurrentState == MonsterState.Cutscene)
+            if (_inMenuShowcase || CurrentState == MonsterState.Attack || CurrentState == MonsterState.Cutscene)
                 return;
 
             // Ignore own footsteps and screeches

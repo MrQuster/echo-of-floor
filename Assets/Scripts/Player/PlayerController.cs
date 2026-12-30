@@ -50,6 +50,7 @@ namespace EchoOfFloor
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
         public bool IsCutsceneLocked { get; private set; }
+        public float MouseSensitivity => mouseSensitivity;
         public float Stamina01 => maxStamina <= 0f ? 1f : Mathf.Clamp01(_stamina / maxStamina);
         public AcousticSurfaceType CurrentSurface => _activeSurface;
 
@@ -343,6 +344,11 @@ namespace EchoOfFloor
                 if (_zones[i].SurfaceType == AcousticSurfaceType.Grate)
                     _activeSurface = AcousticSurfaceType.Grate;
             }
+        }
+
+        public void SetMouseSensitivity(float sens)
+        {
+            mouseSensitivity = Mathf.Clamp(sens, 0.3f, 6.0f);
         }
 
         public void SetReferences(Transform camPivot, HorrorAudioBank bank)

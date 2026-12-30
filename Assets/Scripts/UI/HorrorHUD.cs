@@ -18,11 +18,16 @@ namespace EchoOfFloor
         [SerializeField] private StoryManager storyManager;
         [SerializeField] private HorrorAudioBank audioBank;
 
+        [Header("Fonts")]
+        [SerializeField] private Font displayFont;
+        [SerializeField] private Font monoFont;
+
         [Header("Ambience")]
         [SerializeField] private float ambientVolume = 0.28f;
 
         private Canvas _canvas;
         private Font _font;
+        private CanvasGroup _gameplayGroup;
 
         private Text _objectiveText;
         private Text _logsText;
@@ -178,6 +183,14 @@ namespace EchoOfFloor
                     _subtitleGroup.alpha = Mathf.MoveTowards(_subtitleGroup.alpha, _subtitleTargetAlpha, Time.unscaledDeltaTime * 3.8f);
             }
 
+            if (_gameplayGroup != null)
+            {
+                bool showGameplay = GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing;
+                float targetAlpha = showGameplay ? 1f : 0f;
+                if (!Mathf.Approximately(_gameplayGroup.alpha, targetAlpha))
+                    _gameplayGroup.alpha = Mathf.MoveTowards(_gameplayGroup.alpha, targetAlpha, Time.unscaledDeltaTime * 4.5f);
+            }
+
             if (CutsceneDirector.Instance != null)
             {
                 float lb = Mathf.Clamp01(CutsceneDirector.Instance.Letterbox01);
@@ -296,6 +309,13 @@ namespace EchoOfFloor
             if (_stateOverlayPanel == null)
                 return;
 
+            // GameMenuController exclusively renders Pause / Caught / Victory menus when present
+            if (GameMenuController.Instance != null)
+            {
+                _stateOverlayPanel.SetActive(false);
+                return;
+            }
+
             switch (state)
             {
                 case GameState.Playing:
@@ -324,9 +344,10 @@ namespace EchoOfFloor
 
         private void BuildRuntimeHUD()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _font = displayFont != null ? displayFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (_font == null)
                 _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font mono = monoFont != null ? monoFont : _font;
 
             GameObject canvasGo = new GameObject("HorrorHUD_Canvas");
             canvasGo.transform.SetParent(transform, false);
@@ -361,22 +382,37 @@ namespace EchoOfFloor
             CreatePanel(hvRect, "Slit2", new Vector2(0f, 0.44f), new Vector2(1f, 0.48f), Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.92f));
             _hidingVignette.SetActive(false);
 
+            // Gameplay HUD root CanvasGroup (hidden cleanly during MainMenu)
+            GameObject gpGo = new GameObject("GameplayHUD_Root");
+            gpGo.transform.SetParent(root, false);
+            RectTransform gpRoot = gpGo.AddComponent<RectTransform>();
+            gpRoot.anchorMin = Vector2.zero;
+            gpRoot.anchorMax = Vector2.one;
+            gpRoot.offsetMin = Vector2.zero;
+            gpRoot.offsetMax = Vector2.zero;
+            _gameplayGroup = gpGo.AddComponent<CanvasGroup>();
+            _gameplayGroup.alpha = (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.MainMenu) ? 0f : 1f;
+            _gameplayGroup.interactable = false;
+            _gameplayGroup.blocksRaycasts = false;
+
             // Minimal center crosshair dot
-            _reticleDot = CreatePanel(root, "ReticleDot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-2.5f, -2.5f), new Vector2(2.5f, 2.5f), new Color(0.75f, 0.95f, 1f, 0.65f)).gameObject;
+            _reticleDot = CreatePanel(gpRoot, "ReticleDot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-2.5f, -2.5f), new Vector2(2.5f, 2.5f), new Color(0.75f, 0.95f, 1f, 0.65f)).gameObject;
 
             // Interaction prompt
-            _promptText = CreateText(root, "PromptText", "", 24, TextAnchor.MiddleCenter,
+            _promptText = CreateText(gpRoot, "PromptText", "", 24, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-320f, -86f), new Vector2(320f, -38f),
                 new Color(0.82f, 0.96f, 1.0f, 0.95f));
             _promptText.enabled = false;
 
             // Top-left objective counter + audio logs counter
-            _objectiveText = CreateText(root, "ObjectiveText", "РУБИЛЬНИКИ: 0 / 5", 24, TextAnchor.UpperLeft,
+            _objectiveText = CreateText(gpRoot, "ObjectiveText", "РУБИЛЬНИКИ: 0 / 5", 24, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(42f, -80f), new Vector2(620f, -34f),
                 new Color(0.84f, 0.93f, 0.98f, 0.92f));
-            _logsText = CreateText(root, "LogsText", "ДНЕВНИКИ: 0 / 5", 18, TextAnchor.UpperLeft,
+            _objectiveText.font = mono;
+            _logsText = CreateText(gpRoot, "LogsText", "ДНЕВНИКИ: 0 / 5", 18, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(42f, -110f), new Vector2(480f, -76f),
                 new Color(0.76f, 0.84f, 0.90f, 0.80f));
+            _logsText.font = mono;
 
             // Cinematic bottom-center Russian subtitle bar
             GameObject subGo = new GameObject("SubtitleBar");
@@ -401,29 +437,33 @@ namespace EchoOfFloor
             _subtitleBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // Bottom-left Sonar cooldown bar
-            CreateText(root, "SonarLabel", "СОНАР [ЛКМ / ПРОБЕЛ]", 15, TextAnchor.LowerLeft,
+            Text sonarLbl = CreateText(gpRoot, "SonarLabel", "СОНАР [ЛКМ / ПРОБЕЛ]", 15, TextAnchor.LowerLeft,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(42f, 76f), new Vector2(320f, 100f),
                 new Color(0.55f, 0.78f, 0.88f, 0.78f));
-            _sonarFill = CreateBar(root, "SonarBar", new Vector2(0f, 0f), new Vector2(42f, 54f), new Vector2(220f, 8f), new Color(0.14f, 0.90f, 1.0f, 0.95f));
+            sonarLbl.font = mono;
+            _sonarFill = CreateBar(gpRoot, "SonarBar", new Vector2(0f, 0f), new Vector2(42f, 54f), new Vector2(220f, 8f), new Color(0.14f, 0.90f, 1.0f, 0.95f));
 
             // Bottom-left Stamina bar
-            _staminaFill = CreateBar(root, "StaminaBar", new Vector2(0f, 0f), new Vector2(42f, 34f), new Vector2(220f, 5f), new Color(0.82f, 0.88f, 0.92f, 0.8f));
+            _staminaFill = CreateBar(gpRoot, "StaminaBar", new Vector2(0f, 0f), new Vector2(42f, 34f), new Vector2(220f, 5f), new Color(0.82f, 0.88f, 0.92f, 0.8f));
             _staminaGroup = _staminaFill.transform.parent.gameObject.AddComponent<CanvasGroup>();
             _staminaGroup.alpha = 0.18f;
 
             // Bottom-right Nuts counter & Noise pulse meter
-            _nutsText = CreateText(root, "NutsText", "ГАЙКИ  [4/4]", 20, TextAnchor.LowerRight,
+            _nutsText = CreateText(gpRoot, "NutsText", "ГАЙКИ  [4/4]", 20, TextAnchor.LowerRight,
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-280f, 72f), new Vector2(-42f, 104f),
                 new Color(1.0f, 0.76f, 0.28f, 0.92f));
-            CreateText(root, "NoiseLabel", "ШУМ", 14, TextAnchor.LowerRight,
+            _nutsText.font = mono;
+            Text noiseLbl = CreateText(gpRoot, "NoiseLabel", "ШУМ", 14, TextAnchor.LowerRight,
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-280f, 44f), new Vector2(-216f, 64f),
                 new Color(0.68f, 0.74f, 0.80f, 0.74f));
-            _noiseFill = CreateBar(root, "NoiseBar", new Vector2(1f, 0f), new Vector2(-206f, 48f), new Vector2(164f, 7f), new Color(0.16f, 0.85f, 0.95f, 0.85f));
+            noiseLbl.font = mono;
+            _noiseFill = CreateBar(gpRoot, "NoiseBar", new Vector2(1f, 0f), new Vector2(-206f, 48f), new Vector2(164f, 7f), new Color(0.16f, 0.85f, 0.95f, 0.85f));
 
             // Subtle bottom-center control hint
-            CreateText(root, "HintText", "[SHIFT] БЕГ   [CTRL] ПРИСЕД   [ПКМ/G] ГАЙКА   [E] ДЕЙСТВИЕ", 13, TextAnchor.LowerCenter,
+            Text hintTxt = CreateText(gpRoot, "HintText", "[SHIFT] БЕГ   [CTRL] ПРИСЕД   [ПКМ/G] ГАЙКА   [E] ДЕЙСТВИЕ", 13, TextAnchor.LowerCenter,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-420f, 20f), new Vector2(420f, 42f),
                 new Color(0.58f, 0.68f, 0.74f, 0.42f));
+            hintTxt.font = mono;
 
             // State overlay panel (Pause / Caught / Victory)
             _stateOverlayPanel = new GameObject("StateOverlay");
@@ -534,6 +574,12 @@ namespace EchoOfFloor
             UnsubscribeStory();
             storyManager = sm;
             TrySubscribeStory();
+        }
+
+        public void SetFonts(Font display, Font mono)
+        {
+            displayFont = display;
+            monoFont = mono;
         }
     }
 }

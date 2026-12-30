@@ -198,7 +198,7 @@ namespace EchoOfFloor.Editor
 
                 StoryManager storyMgr = BuildStoryManager(systemsRoot.transform);
                 PlaceAudioLogStations(anchors, interactablesParent, matWorld, matAmber, audioBank);
-                BuildCutsceneDirectorAndTriggers(
+                CutsceneDirector director = BuildCutsceneDirectorAndTriggers(
                     systemsRoot.transform,
                     interactablesParent,
                     anchors,
@@ -207,6 +207,15 @@ namespace EchoOfFloor.Editor
                     storyMgr,
                     audioBank,
                     elevatorAnchor);
+
+                // Bundled crisp Cyrillic fonts (AdwaitaSans + AdwaitaMono)
+                Font displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/AdwaitaSans-Regular.ttf");
+                Font monoFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/AdwaitaMono-Regular.ttf");
+                Font monoBoldFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/AdwaitaMono-Bold.ttf");
+
+                // Dedicated live 3D MenuCamera in North Decon Corridor + EventSystem
+                EnsureSceneEventSystem();
+                Camera menuCam = BuildMenuCamera(anchors);
 
                 GameObject hudGo = new GameObject("HorrorHUD");
                 hudGo.transform.SetParent(systemsRoot.transform, false);
@@ -219,6 +228,24 @@ namespace EchoOfFloor.Editor
                     monsterAi,
                     audioBank);
                 hud.SetStoryManager(storyMgr);
+                hud.SetFonts(displayFont, monoFont);
+
+                GameObject menuGo = new GameObject("GameMenuController");
+                menuGo.transform.SetParent(systemsRoot.transform, false);
+                GameMenuController menuCtrl = menuGo.AddComponent<GameMenuController>();
+                menuCtrl.SetReferences(
+                    displayFont,
+                    monoFont,
+                    monoBoldFont,
+                    menuCam,
+                    playerBundle.camera,
+                    playerBundle.viewmodelRoot,
+                    playerBundle.controller,
+                    monsterAi,
+                    director,
+                    audioBank,
+                    GetAnchor(anchors, "Anchor_Cutscene_CorridorSighting"));
+                Debug.Log("[EchoOfFloor] GameMenuController + live 3D MenuCamera + EventSystem + Cyrillic fonts wired.");
 
                 // 7. URP Post-Processing Volume, PBR Emergency Lights, Shadows, Reflection Probes & AudioReverbZones
                 EditorUtility.DisplayProgressBar("Echo of Floor Builder", "Configuring Post-FX, Lights, Reflection Probes & Reverb...", 0.88f);
@@ -667,6 +694,7 @@ namespace EchoOfFloor.Editor
             public SonarWaveManager sonar;
             public Transform cameraPivot;
             public Camera camera;
+            public GameObject viewmodelRoot;
         }
 
         private static PlayerBundle BuildPlayer(Transform spawn, Material matWorld, Material matCyan, GameObject nutPrefab, HorrorAudioBank audioBank)
@@ -765,7 +793,8 @@ namespace EchoOfFloor.Editor
                 thrower = dt,
                 sonar = swm,
                 cameraPivot = camGo.transform,
-                camera = cam
+                camera = cam,
+                viewmodelRoot = vmPivot
             };
         }
 
@@ -1272,7 +1301,7 @@ namespace EchoOfFloor.Editor
                 parent, matWorld, matAmber, bank);
         }
 
-        private static void BuildCutsceneDirectorAndTriggers(
+        private static CutsceneDirector BuildCutsceneDirectorAndTriggers(
             Transform systemsParent,
             Transform interactablesParent,
             Dictionary<string, Transform> anchors,
@@ -1315,6 +1344,46 @@ namespace EchoOfFloor.Editor
                 new Vector3(5.0f, 3.2f, 5.0f), StoryEventType.SectorBreachAlert, null, null, "vo_16_pa_sector_breach", interactablesParent);
 
             Debug.Log("[EchoOfFloor] CutsceneDirector + 3 StoryEventTrigger zones wired.");
+            return director;
+        }
+
+        private static void EnsureSceneEventSystem()
+        {
+            if (UnityEngine.Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>() != null)
+                return;
+
+            GameObject esGo = new GameObject("EventSystem");
+            esGo.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            esGo.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+        }
+
+        private static Camera BuildMenuCamera(Dictionary<string, Transform> anchors)
+        {
+            Transform camRef = GetAnchor(anchors, "Anchor_Waypoint_14");
+            Transform lookRef = GetAnchor(anchors, "Anchor_Cutscene_CorridorSighting");
+
+            GameObject go = new GameObject("MenuCamera");
+            Vector3 pos = camRef != null ? camRef.position + Vector3.up * 1.52f : new Vector3(0f, 1.52f, 20f);
+            Vector3 target = lookRef != null ? lookRef.position + Vector3.up * 1.35f : pos + Vector3.left * 18f;
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.LookRotation((target - pos).normalized);
+
+            Camera cam = go.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 95f;
+            cam.fieldOfView = 54f;
+
+            UniversalAdditionalCameraData camData = go.GetComponent<UniversalAdditionalCameraData>();
+            if (camData == null) camData = go.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
+            camData.renderType = CameraRenderType.Base;
+            camData.volumeLayerMask = ~0;
+
+            go.AddComponent<AudioListener>();
+            go.SetActive(false); // Enabled automatically by GameMenuController on MainMenu
+            return cam;
         }
 
         private static void SpawnStoryTrigger(string name, Transform refAnchor, Vector3 size,

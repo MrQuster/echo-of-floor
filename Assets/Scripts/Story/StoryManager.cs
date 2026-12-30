@@ -49,6 +49,7 @@ namespace EchoOfFloor
         private float _gapTimer;
         private float _introTimer;
         private bool _introPending;
+        private bool _introStarted;
         private bool _subscribedToGameManager;
         private int _lastBreakerMilestone;
 
@@ -70,11 +71,20 @@ namespace EchoOfFloor
             TrySubscribeGameManager();
             OnLogsChanged?.Invoke(LogsCollected, logsTotal);
 
-            if (autoPlayIntro)
+            if (autoPlayIntro && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing))
             {
-                _introPending = true;
-                _introTimer = introDelay;
+                BeginIntroSequence();
             }
+        }
+
+        public void BeginIntroSequence()
+        {
+            if (_introStarted || !autoPlayIntro)
+                return;
+
+            _introStarted = true;
+            _introPending = true;
+            _introTimer = introDelay;
         }
 
         private void OnDestroy()

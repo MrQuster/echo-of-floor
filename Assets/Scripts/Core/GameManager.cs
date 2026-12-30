@@ -6,6 +6,7 @@ namespace EchoOfFloor
 {
     public enum GameState
     {
+        MainMenu,
         Playing,
         Paused,
         Caught,
@@ -24,10 +25,13 @@ namespace EchoOfFloor
         [SerializeField] private int breakersRequired = 5;
         [SerializeField] private Transform alarmOrigin;
         [SerializeField] private float powerSurgeWaveRadius = 48f;
+        [SerializeField] private bool startInMainMenu = true;
 
         [Header("References")]
         [SerializeField] private HorrorAudioBank audioBank;
         [SerializeField] private PlayerController player;
+
+        public static bool SkipMenuOnNextLoad;
 
         public int BreakersActive { get; private set; }
         public int BreakersRequired => breakersRequired;
@@ -47,9 +51,12 @@ namespace EchoOfFloor
             }
 
             Instance = this;
+            GameSettings.Load();
             Time.timeScale = 1f;
-            CurrentState = GameState.Playing;
-            SetCursorLocked(true);
+            bool openMenu = startInMainMenu && !SkipMenuOnNextLoad;
+            SkipMenuOnNextLoad = false;
+            CurrentState = openMenu ? GameState.MainMenu : GameState.Playing;
+            SetCursorLocked(!openMenu);
         }
 
         private void Start()
@@ -57,6 +64,7 @@ namespace EchoOfFloor
             if (player == null)
                 player = FindObjectOfType<PlayerController>();
 
+            GameSettings.Apply(player, Camera.main, CutsceneDirector.Instance);
             OnBreakersChanged?.Invoke(BreakersActive, breakersRequired);
             OnGameStateChanged?.Invoke(CurrentState);
         }
@@ -71,7 +79,7 @@ namespace EchoOfFloor
         {
             if (Input.GetKeyDown(KeyCode.R))
             {
-                if (CurrentState == GameState.Caught || CurrentState == GameState.Victory || CurrentState == GameState.Paused)
+                if (CurrentState == GameState.Caught || CurrentState == GameState.Victory)
                 {
                     RestartScene();
                     return;
@@ -80,11 +88,40 @@ namespace EchoOfFloor
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                if (GameMenuController.Instance != null && GameMenuController.Instance.ConsumeEscape())
+                    return;
+
                 if (CurrentState == GameState.Playing)
                     SetPaused(true);
                 else if (CurrentState == GameState.Paused)
                     SetPaused(false);
             }
+        }
+
+        public void StartGame()
+        {
+            if (CurrentState != GameState.MainMenu)
+                return;
+
+            CurrentState = GameState.Playing;
+            Time.timeScale = 1f;
+            SetCursorLocked(true);
+            OnGameStateChanged?.Invoke(GameState.Playing);
+
+            if (StoryManager.Instance != null)
+                StoryManager.Instance.BeginIntroSequence();
+            if (CutsceneDirector.Instance != null)
+                CutsceneDirector.Instance.PlayIntroSequence();
+        }
+
+        public void ReturnToMainMenu()
+        {
+            SkipMenuOnNextLoad = false;
+            Time.timeScale = 1f;
+            HorrorAudioBank.StopAll();
+            SoundManager.ClearListeners();
+            Scene active = SceneManager.GetActiveScene();
+            SceneManager.LoadScene(active.buildIndex);
         }
 
         public void RegisterBreaker(Vector3 breakerPosition)
@@ -172,7 +209,7 @@ namespace EchoOfFloor
 
         public void SetPaused(bool paused)
         {
-            if (CurrentState == GameState.Caught || CurrentState == GameState.Victory)
+            if (CurrentState == GameState.MainMenu || CurrentState == GameState.Caught || CurrentState == GameState.Victory)
                 return;
 
             CurrentState = paused ? GameState.Paused : GameState.Playing;
@@ -183,6 +220,7 @@ namespace EchoOfFloor
 
         public void RestartScene()
         {
+            SkipMenuOnNextLoad = true;
             Time.timeScale = 1f;
             HorrorAudioBank.StopAll();
             SoundManager.ClearListeners();

@@ -39,6 +39,7 @@ namespace EchoOfFloor
         private float _targetFade;
         private bool _podBreachPlayed;
         private bool _corridorSightingPlayed;
+        private bool _introPlayed;
         private bool _endingPlaying;
         private Coroutine _activeRoutine;
 
@@ -55,7 +56,8 @@ namespace EchoOfFloor
             }
 
             Instance = this;
-            FadeAlpha01 = playIntroOnStart ? 1f : 0f;
+            bool inMenu = GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.MainMenu;
+            FadeAlpha01 = (!inMenu && playIntroOnStart) ? 1f : 0f;
             _targetFade = 0f;
         }
 
@@ -65,8 +67,16 @@ namespace EchoOfFloor
             if (mainCamera != null)
                 defaultFov = mainCamera.fieldOfView;
 
-            if (playIntroOnStart)
+            if (playIntroOnStart && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing))
                 PlayIntroSequence();
+        }
+
+        public void SetDefaultFov(float fov)
+        {
+            defaultFov = Mathf.Clamp(fov, 55f, 100f);
+            _savedFov = defaultFov;
+            if (!IsInCutscene && mainCamera != null)
+                mainCamera.fieldOfView = defaultFov;
         }
 
         private void OnDestroy()
@@ -106,9 +116,10 @@ namespace EchoOfFloor
 
         public void PlayIntroSequence()
         {
-            if (IsInCutscene || _endingPlaying)
+            if (_introPlayed || IsInCutscene || _endingPlaying)
                 return;
 
+            _introPlayed = true;
             StartRoutine(IntroRoutine());
         }
 
