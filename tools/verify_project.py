@@ -367,6 +367,38 @@ def verify_project_and_blends():
         check("Renders", rf, ok, f"{sz:.1f} KB")
 
 
+def verify_input_manager():
+    im_path = os.path.join(ROOT, "ProjectSettings/InputManager.asset")
+    if not os.path.isfile(im_path):
+        check("Input", "InputManager.asset exists", False, "missing")
+        return
+    txt = open(im_path, "r", encoding="utf-8").read()
+    check("Input", "m_UsePhysicalKeys enabled", "m_UsePhysicalKeys: 1" in txt)
+    # Parse individual axis blocks
+    blocks = re.split(r"(?m)^  - serializedVersion: 3\n", txt)[1:]
+    axes = {}
+    for blk in blocks:
+        m = re.search(r"m_Name:\s*(.+)", blk)
+        if not m:
+            continue
+        name = m.group(1).strip()
+        if name in axes:
+            continue
+        fields = {}
+        for k in ("negativeButton", "positiveButton", "type", "axis"):
+            fm = re.search(rf"{k}:\s*(.*)", blk)
+            if fm:
+                fields[k] = fm.group(1).strip()
+        axes[name] = fields
+
+    check("Input", "Mouse X -> type=1 axis=0", axes.get("Mouse X", {}).get("type") == "1" and axes.get("Mouse X", {}).get("axis") == "0", str(axes.get("Mouse X")))
+    check("Input", "Mouse Y -> type=1 axis=1", axes.get("Mouse Y", {}).get("type") == "1" and axes.get("Mouse Y", {}).get("axis") == "1", str(axes.get("Mouse Y")))
+    check("Input", "Horizontal -> a/d", axes.get("Horizontal", {}).get("negativeButton") == "a" and axes.get("Horizontal", {}).get("positiveButton") == "d", str(axes.get("Horizontal")))
+    check("Input", "Vertical -> s/w", axes.get("Vertical", {}).get("negativeButton") == "s" and axes.get("Vertical", {}).get("positiveButton") == "w", str(axes.get("Vertical")))
+    check("Input", "Submit axis exists", "Submit" in axes)
+    check("Input", "Cancel axis exists", "Cancel" in axes)
+
+
 def main():
     verify_fbx_files()
     verify_wav_sfx()
@@ -376,6 +408,7 @@ def main():
     verify_optimizations(cs)
     verify_story_and_map_contracts(cs)
     verify_project_and_blends()
+    verify_input_manager()
 
     passed = sum(1 for r in results if r[0] == "PASS")
     failed = sum(1 for r in results if r[0] == "FAIL")

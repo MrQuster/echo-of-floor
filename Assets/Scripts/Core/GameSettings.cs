@@ -12,16 +12,19 @@ namespace EchoOfFloor
         private const string KeyVolume = "eof_vol";
         private const string KeyFov = "eof_fov";
         private const string KeyFullscreen = "eof_fullscreen";
+        private const string KeyInvertY = "eof_invert_y";
 
         public const float DefaultSensitivity = 2.1f;
         public const float DefaultVolume = 1.0f;
         public const float DefaultFov = 68f;
         public const bool DefaultFullscreen = true;
+        public const bool DefaultInvertY = false;
 
         public static float MouseSensitivity { get; set; } = DefaultSensitivity;
         public static float MasterVolume { get; set; } = DefaultVolume;
         public static float FieldOfView { get; set; } = DefaultFov;
         public static bool Fullscreen { get; set; } = DefaultFullscreen;
+        public static bool InvertY { get; set; } = DefaultInvertY;
 
         private static bool _loaded;
 
@@ -31,6 +34,7 @@ namespace EchoOfFloor
             MasterVolume = Mathf.Clamp(PlayerPrefs.GetFloat(KeyVolume, DefaultVolume), 0.0f, 1.0f);
             FieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(KeyFov, DefaultFov), 60f, 95f);
             Fullscreen = PlayerPrefs.GetInt(KeyFullscreen, DefaultFullscreen ? 1 : 0) != 0;
+            InvertY = PlayerPrefs.GetInt(KeyInvertY, DefaultInvertY ? 1 : 0) != 0;
             _loaded = true;
         }
 
@@ -44,6 +48,7 @@ namespace EchoOfFloor
             PlayerPrefs.SetFloat(KeyVolume, MasterVolume);
             PlayerPrefs.SetFloat(KeyFov, FieldOfView);
             PlayerPrefs.SetInt(KeyFullscreen, Fullscreen ? 1 : 0);
+            PlayerPrefs.SetInt(KeyInvertY, InvertY ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -53,6 +58,7 @@ namespace EchoOfFloor
             MasterVolume = DefaultVolume;
             FieldOfView = DefaultFov;
             Fullscreen = DefaultFullscreen;
+            InvertY = DefaultInvertY;
             Save();
         }
 

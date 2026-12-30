@@ -709,9 +709,11 @@ namespace EchoOfFloor.Editor
 
             CharacterController cc = player.AddComponent<CharacterController>();
             cc.height = 1.82f;
-            cc.radius = 0.38f;
+            cc.radius = 0.34f;
             cc.center = new Vector3(0f, 0.91f, 0f);
-            cc.stepOffset = 0.32f;
+            cc.stepOffset = 0.35f;
+            cc.skinWidth = 0.04f;
+            cc.slopeLimit = 45f;
 
             GameObject camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";

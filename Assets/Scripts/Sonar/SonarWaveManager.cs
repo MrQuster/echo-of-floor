@@ -58,6 +58,8 @@ namespace EchoOfFloor
         private readonly Vector4[] _shaderParams = new Vector4[MaxWaves];
         private int _nextSlot;
         private float _cooldownTimer;
+        private float _inputBlockTimer;
+        private bool _wasPlaying;
 
         private Vector3 _vmRestPos;
         private Quaternion _vmRestRot;
@@ -102,6 +104,7 @@ namespace EchoOfFloor
         {
             if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.MainMenu)
             {
+                _wasPlaying = false;
                 UpdateWaves(Time.deltaTime);
                 PushWavesToShaders();
                 return;
@@ -109,15 +112,26 @@ namespace EchoOfFloor
 
             if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
             {
+                _wasPlaying = false;
                 PushWavesToShaders();
                 return;
             }
+
+            // Guard against LMB click that dismissed MainMenu / Pause firing a sonar ping on frame 1
+            if (!_wasPlaying)
+            {
+                _wasPlaying = true;
+                _inputBlockTimer = 0.25f;
+            }
+
+            if (_inputBlockTimer > 0f)
+                _inputBlockTimer = Mathf.Max(0f, _inputBlockTimer - Time.unscaledDeltaTime);
 
             if (_cooldownTimer > 0f)
                 _cooldownTimer = Mathf.Max(0f, _cooldownTimer - Time.deltaTime);
 
             // Manual Sonar Ping (LMB or Space)
-            if ((Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space)) && CanPing)
+            if (_inputBlockTimer <= 0f && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space)) && CanPing)
             {
                 TriggerManualPing();
             }

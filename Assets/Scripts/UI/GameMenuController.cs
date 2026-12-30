@@ -95,6 +95,7 @@ namespace EchoOfFloor
         private Text _volValueText;
         private Text _fovValueText;
         private Text _screenModeText;
+        private Text _invertYText;
         private Slider _sensSlider;
         private Slider _volSlider;
         private Slider _fovSlider;
@@ -396,7 +397,7 @@ namespace EchoOfFloor
                     _titleText.color = TitleColor;
                     _subtitleText.text = "ПРОТОКОЛ B4";
                     _subtitleText.color = SubRed;
-                    _footerText.text = "v2.1.0  /  LINUX x86_64";
+                    _footerText.text = "v2.1.1  /  LINUX x86_64";
                     AddRow("НАЧАТЬ", BeginGameTransition);
                     AddRow("НАСТРОЙКИ", () => SetSubPanel(SubPanel.Settings));
                     AddRow("УПРАВЛЕНИЕ", () => SetSubPanel(SubPanel.Controls));
@@ -706,7 +707,7 @@ namespace EchoOfFloor
             _rowsParent.anchoredPosition = new Vector2(0f, 26f);
             _rowsParent.sizeDelta = new Vector2(360f, 260f);
 
-            _footerText = CreateText(_primaryColumn, "Footer", "v2.1.0  /  LINUX x86_64", monoFont, 12,
+            _footerText = CreateText(_primaryColumn, "Footer", "v2.1.1  /  LINUX x86_64", monoFont, 12,
                 TextAnchor.LowerLeft, new Vector2(0f, 0f), new Vector2(0f, 44f), new Vector2(440f, 22f), FooterColor);
 
             BuildSettingsDrawer();
@@ -774,7 +775,19 @@ namespace EchoOfFloor
                     GameSettings.Apply(player, playerCamera, cutsceneDirector);
                     _screenModeText.text = GameSettings.Fullscreen ? "ПОЛНЫЙ ЭКРАН" : "В ОКНЕ";
                 });
-            y -= 62f;
+            y -= 42f;
+
+            // Invert Y toggle
+            CreateText(_settingsDrawer, "InvertYLabel", "ИНВЕРСИЯ МЫШИ (Y)", monoFont, 13,
+                TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(32f, y), new Vector2(240f, 28f), MutedLabelColor);
+            _invertYText = CreateInlineAction(_settingsDrawer, GameSettings.InvertY ? "ВКЛ" : "ВЫКЛ",
+                new Vector2(280f, y), new Vector2(180f, 28f), TextAnchor.MiddleRight, monoBoldFont, 14, TitleColor, () =>
+                {
+                    GameSettings.InvertY = !GameSettings.InvertY;
+                    GameSettings.Save();
+                    _invertYText.text = GameSettings.InvertY ? "ВКЛ" : "ВЫКЛ";
+                });
+            y -= 58f;
 
             CreateInlineAction(_settingsDrawer, "СБРОСИТЬ ПО УМОЛЧАНИЮ", new Vector2(32f, y), new Vector2(260f, 28f),
                 TextAnchor.MiddleLeft, monoFont, 13, MutedLabelColor, () =>
@@ -837,7 +850,7 @@ namespace EchoOfFloor
             rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0f, 0.5f);
             rt.anchoredPosition = new Vector2(500f, -12f);
-            rt.sizeDelta = new Vector2(480f, 390f);
+            rt.sizeDelta = new Vector2(480f, 440f);
 
             // Thin 1px vertical editorial divider (no box background!)
             GameObject divGo = new GameObject("LeftDivider");
@@ -980,6 +993,7 @@ namespace EchoOfFloor
             if (_fovValueText != null) _fovValueText.text = $"{Mathf.RoundToInt(GameSettings.FieldOfView)}°";
 
             if (_screenModeText != null) _screenModeText.text = GameSettings.Fullscreen ? "ПОЛНЫЙ ЭКРАН" : "В ОКНЕ";
+            if (_invertYText != null) _invertYText.text = GameSettings.InvertY ? "ВКЛ" : "ВЫКЛ";
         }
 
         private Text CreateText(RectTransform parent, string name, string content, Font font, int size,

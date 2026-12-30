@@ -8,7 +8,7 @@ namespace EchoOfFloor
     /// </summary>
     public class PlayerInteractor : MonoBehaviour
     {
-        [SerializeField] private float interactDistance = 2.6f;
+        [SerializeField] private float interactDistance = 3.0f;
         [SerializeField] private float raycastInterval = 0.05f;
         [SerializeField] private LayerMask interactMask = ~0;
         [SerializeField] private Camera playerCamera;
@@ -94,6 +94,19 @@ namespace EchoOfFloor
             if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactMask, QueryTriggerInteraction.Collide))
             {
                 IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
+                if (interactable != null)
+                {
+                    SetTarget(interactable, interactable.GetPrompt());
+                    return;
+                }
+            }
+
+            // Forgiving SphereCast fallback on Interactable layer so switches/dictaphones/lockers feel crisp
+            int interactableLayer = LayerMask.NameToLayer("Interactable");
+            int sphereMask = interactableLayer >= 0 ? (1 << interactableLayer) : (int)interactMask;
+            if (Physics.SphereCast(ray, 0.16f, out RaycastHit sphereHit, interactDistance, sphereMask, QueryTriggerInteraction.Collide))
+            {
+                IInteractable interactable = sphereHit.collider.GetComponentInParent<IInteractable>();
                 if (interactable != null)
                 {
                     SetTarget(interactable, interactable.GetPrompt());

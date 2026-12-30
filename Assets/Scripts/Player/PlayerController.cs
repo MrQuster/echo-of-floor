@@ -12,9 +12,11 @@ namespace EchoOfFloor
     public class PlayerController : MonoBehaviour
     {
         [Header("Movement Speeds")]
-        [SerializeField] private float walkSpeed = 3.4f;
-        [SerializeField] private float crouchSpeed = 1.7f;
-        [SerializeField] private float sprintSpeed = 5.8f;
+        [SerializeField] private float walkSpeed = 3.8f;
+        [SerializeField] private float crouchSpeed = 2.0f;
+        [SerializeField] private float sprintSpeed = 6.2f;
+        [SerializeField] private float groundAcceleration = 20f;
+        [SerializeField] private float groundDeceleration = 24f;
         [SerializeField] private float gravity = -16f;
 
         [Header("Stamina")]
@@ -55,13 +57,20 @@ namespace EchoOfFloor
         public AcousticSurfaceType CurrentSurface => _activeSurface;
 
         private CharacterController _cc;
+        private Camera _playerCamera;
         private float _pitch;
         private float _verticalVelocity;
+        private Vector3 _currentHorizontalVel;
         private float _stamina;
         private float _stepTimer;
         private float _bobTimer;
         private float _shakeIntensity;
         private bool _exhausted;
+        private bool _crouchToggled;
+        private bool _wasPlaying;
+        private int _ignoreMouseFrames;
+        private float _lockerBaseYaw;
+        private float _lockerYawOffset;
         private Vector3 _camBaseLocalPos;
         private float _currentEyeY;
 
@@ -78,12 +87,20 @@ namespace EchoOfFloor
                 cameraPivot = Camera.main.transform;
 
             if (cameraPivot != null)
+            {
                 _camBaseLocalPos = cameraPivot.localPosition;
+                _playerCamera = cameraPivot.GetComponent<Camera>();
+            }
         }
 
         private void Update()
         {
             bool playing = GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Playing;
+
+            // Prevent Linux X11/Wayland cursor-center warp spikes on resume/start
+            if (playing && !_wasPlaying)
+                _ignoreMouseFrames = 3;
+            _wasPlaying = playing;
 
             // Smooth decay of UI noise meter
             CurrentNoiseLevel = Mathf.MoveTowards(CurrentNoiseLevel, 0f, Time.deltaTime * 0.9f);
@@ -93,13 +110,22 @@ namespace EchoOfFloor
             if (IsCutsceneLocked)
             {
                 IsSprinting = false;
+                _currentHorizontalVel = Vector3.zero;
                 return;
             }
 
             if (!playing)
             {
+                _currentHorizontalVel = Vector3.zero;
                 ApplyCameraShakeOnly();
                 return;
+            }
+
+            if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                _ignoreMouseFrames = 2;
             }
 
             UpdateLook();
@@ -108,23 +134,35 @@ namespace EchoOfFloor
             {
                 IsSprinting = false;
                 IsCrouching = true;
+                _currentHorizontalVel = Vector3.zero;
                 RegenStamina(Time.deltaTime * 1.25f);
                 ApplyHeadbobAndShake(0f, Time.deltaTime);
+                UpdateSprintFov(Time.deltaTime);
                 return;
             }
 
             UpdateMovement(Time.deltaTime);
+            UpdateSprintFov(Time.deltaTime);
         }
 
         private void UpdateLook()
         {
-            float mouseX = Input.GetAxisRaw("Mouse X") * mouseSensitivity;
-            float mouseY = Input.GetAxisRaw("Mouse Y") * mouseSensitivity;
+            if (_ignoreMouseFrames > 0)
+            {
+                _ignoreMouseFrames--;
+                return;
+            }
+
+            float rawX = Mathf.Clamp(Input.GetAxisRaw("Mouse X"), -12f, 12f);
+            float rawY = Mathf.Clamp(Input.GetAxisRaw("Mouse Y"), -12f, 12f);
+            float mouseX = rawX * mouseSensitivity;
+            float mouseY = rawY * mouseSensitivity * (GameSettings.InvertY ? -1f : 1f);
 
             if (IsHiding)
             {
-                // Clamp yaw slightly when peeking through locker vent slats
-                transform.Rotate(Vector3.up * mouseX * 0.45f);
+                // Clamp yaw relative to locker front so player peeks realistically through vents
+                _lockerYawOffset = Mathf.Clamp(_lockerYawOffset + mouseX * 0.55f, -42f, 42f);
+                transform.rotation = Quaternion.Euler(0f, _lockerBaseYaw + _lockerYawOffset, 0f);
                 _pitch = Mathf.Clamp(_pitch - mouseY * 0.5f, -35f, 35f);
             }
             else
@@ -147,8 +185,15 @@ namespace EchoOfFloor
             if (moveDir.sqrMagnitude > 1f)
                 moveDir.Normalize();
 
-            bool wantsCrouch = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
+            if (Input.GetKeyDown(KeyCode.C))
+                _crouchToggled = !_crouchToggled;
+
             bool hasMoveInput = moveDir.sqrMagnitude > 0.01f;
+            bool holdCrouch = Input.GetKey(KeyCode.LeftControl);
+            if (Input.GetKey(KeyCode.LeftShift) && hasMoveInput && !holdCrouch && !_exhausted)
+                _crouchToggled = false;
+
+            bool wantsCrouch = holdCrouch || _crouchToggled;
             bool wantsSprint = Input.GetKey(KeyCode.LeftShift) && hasMoveInput && !wantsCrouch && !_exhausted;
 
             IsCrouching = wantsCrouch;
@@ -176,17 +221,29 @@ namespace EchoOfFloor
             _currentEyeY = Mathf.Lerp(_currentEyeY, targetEye, dt * 10f);
 
             float speed = IsCrouching ? crouchSpeed : (IsSprinting ? sprintSpeed : walkSpeed);
+            Vector3 targetHoriz = moveDir * speed;
+            float rate = hasMoveInput ? groundAcceleration : groundDeceleration;
+            _currentHorizontalVel = Vector3.MoveTowards(_currentHorizontalVel, targetHoriz, rate * dt);
 
             if (_cc.isGrounded && _verticalVelocity < 0f)
                 _verticalVelocity = -2.2f;
             _verticalVelocity += gravity * dt;
 
-            Vector3 velocity = moveDir * speed + Vector3.up * _verticalVelocity;
+            Vector3 velocity = _currentHorizontalVel + Vector3.up * _verticalVelocity;
             _cc.Move(velocity * dt);
 
             float horizSpeed = new Vector2(_cc.velocity.x, _cc.velocity.z).magnitude;
             UpdateFootsteps(horizSpeed, dt);
             ApplyHeadbobAndShake(horizSpeed, dt);
+        }
+
+        private void UpdateSprintFov(float dt)
+        {
+            if (_playerCamera == null || IsCutsceneLocked)
+                return;
+
+            float targetFov = GameSettings.FieldOfView + (IsSprinting ? 4f : 0f);
+            _playerCamera.fieldOfView = Mathf.Lerp(_playerCamera.fieldOfView, targetFov, dt * 8f);
         }
 
         private void RegenStamina(float dt)
@@ -290,19 +347,38 @@ namespace EchoOfFloor
             {
                 IsSprinting = false;
                 CurrentNoiseLevel = 0f;
+                _currentHorizontalVel = Vector3.zero;
             }
+            else
+            {
+                SyncPitchFromCamera();
+                _ignoreMouseFrames = 3;
+            }
+        }
+
+        public void SyncPitchFromCamera()
+        {
+            if (cameraPivot == null)
+                return;
+            float x = cameraPivot.localEulerAngles.x;
+            if (x > 180f) x -= 360f;
+            _pitch = Mathf.Clamp(x, -82f, 82f);
         }
 
         public void SetHiding(bool hiding, Transform insideAnchor, Transform exitAnchor)
         {
             IsHiding = hiding;
             _cc.enabled = false;
+            _currentHorizontalVel = Vector3.zero;
 
             if (hiding && insideAnchor != null)
             {
                 transform.position = insideAnchor.position;
                 transform.rotation = insideAnchor.rotation;
+                _lockerBaseYaw = insideAnchor.eulerAngles.y;
+                _lockerYawOffset = 0f;
                 _pitch = 0f;
+                _crouchToggled = false;
             }
             else if (!hiding && exitAnchor != null)
             {
@@ -313,6 +389,7 @@ namespace EchoOfFloor
             _cc.enabled = true;
             _verticalVelocity = 0f;
             _currentEyeY = hiding ? 1.42f : standingEyeY;
+            _ignoreMouseFrames = 2;
         }
 
         public void EnterAcousticZone(AcousticZone zone)
@@ -356,7 +433,10 @@ namespace EchoOfFloor
             cameraPivot = camPivot;
             audioBank = bank;
             if (cameraPivot != null)
+            {
                 _camBaseLocalPos = cameraPivot.localPosition;
+                _playerCamera = cameraPivot.GetComponent<Camera>();
+            }
         }
     }
 }
